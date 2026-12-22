@@ -2,7 +2,7 @@
 // Eigene Dateien: Netz zuerst, damit Updates sofort ankommen — Cache nur als Offline-Rückfall.
 // Kartenkacheln und Leaflet: Cache zuerst, denn am Wasser ist oft kein Netz und einmal
 // angeschaute Gewässer sollen offline noch da sein. Wetter-API: nie cachen.
-const CACHE  = 'angellog-v70';
+const CACHE  = 'angellog-v71';
 const TILES  = 'angellog-tiles';
 /* ⚠️ Die sechs Ladebildschirm-Fotos gehören hier hinein. Ohne sie im Cache stünde am
    Wasser ohne Netz ein Ladebildschirm ohne Bild — und genau dort wird die App benutzt.
@@ -79,67 +79,4 @@ self.addEventListener('fetch', e => {
       .then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r; })
       .catch(() => caches.match(req).then(m => m || caches.match('./index.html')))
   );
-});
-
-/* ================= Push: neue Antwort auf ein Ticket (13.08.2026) =================
-   Karls Ansage: „Ja mit pushbenachrichtigung, nur von wegen neue antwort auf dein
-   ticket, ganz einfach."
-
-   ⚠️ **Ohne Nutzlast.** Der Bot schickt einen leeren Anstoß, der Text steht hier fest.
-   Zwei Gründe, und beide zählen:
-   1. Der Ticket-Text ginge sonst durch die Server von Apple bzw. Google. Er enthält,
-      was jemand an der App auszusetzen hat — das muss dort nicht liegen.
-   2. Eine Nutzlast muss verschlüsselt werden (aes128gcm, ECDH je Empfänger). Ohne sie
-      genügt die VAPID-Signatur, und das ist deutlich weniger, was schiefgehen kann.
-
-   ⚠️ **`showNotification` ist Pflicht, nicht Kür.** Wer ein Push-Ereignis empfängt und
-   nichts anzeigt, wird von den Browsern nach ein paar Malen von der Zustellung
-   ausgeschlossen („silent push"). Deshalb wird immer etwas gezeigt — auch wenn die
-   Nachricht mal ohne erkennbaren Grund kommt. */
-self.addEventListener('push', e => {
-  // Falls doch einmal etwas mitkommt, darf es den Handler nicht umwerfen.
-  let daten = {};
-  try { if (e.data) daten = e.data.json(); } catch { daten = {}; }
-
-  /* ⚠️ **Der Titel IST die Nachricht, ein Rumpf darunter steht nicht mehr da.**
-     Hier stand `showNotification('Angel-Log', { body: 'Neue Antwort …' })`. Am iPhone
-     kam das als drei Zeilen heraus (Karls Meldung vom 13.08.2026):
-
-         angel-log            ← der Name der Verknüpfung, den setzt iOS selbst davor
-         from angel-log       ← das war dieser Titel
-         Neue Antwort …       ← der Rumpf
-
-     Der Name der App steht am iPhone ohnehin schon über jeder Nachricht. Ihn im Titel
-     zu wiederholen hat ihn nur ein zweites Mal hingeschrieben. Jetzt trägt der Titel
-     den Satz, der Rumpf entfällt — eine Zeile Inhalt statt zweimal derselbe Name.
-
-     ⚠️ Auch auf Android und am PC ist das die bessere Fassung: dort steht der Titel
-     groß und der Rumpf klein darunter. „Angel-Log / Neue Antwort" hätte die einzige
-     echte Auskunft ins Kleingedruckte gesetzt. */
-  const text = daten.text || 'Neue Antwort auf deine Meldung.';
-  e.waitUntil(self.registration.showNotification(text, {
-    icon: './icon-192.png',
-    badge: './icon-192.png',
-    /* Gleiches `tag` heißt: eine zweite Antwort ersetzt die erste, statt den
-       Sperrbildschirm zuzustellen. Bei einem Postfach ist „es liegt etwas an"
-       die Auskunft, nicht die Anzahl. */
-    tag: 'angel-ticket',
-    data: { url: './' }
-  }));
-});
-
-/* Tippen auf die Nachricht: ein bereits offenes Fenster nach vorn holen, sonst eines
-   öffnen. ⚠️ Ohne das Suchen nach einem offenen Fenster öffnet iOS eine **zweite**
-   Instanz der App — mit eigenem Zustand, und der Fang, den man gerade eintippt, wäre
-   im anderen Fenster. */
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil((async () => {
-    const ziel = new URL((e.notification.data && e.notification.data.url) || './', self.location.href).href;
-    const fenster = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const f of fenster){
-      if (f.url.startsWith(self.registration.scope) && 'focus' in f) return f.focus();
-    }
-    if (self.clients.openWindow) return self.clients.openWindow(ziel);
-  })());
 });

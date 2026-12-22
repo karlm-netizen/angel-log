@@ -6,6 +6,22 @@ Jede Änderung an der App kommt hier hinein, im selben Commit wie die Änderung 
 > Commit-Nachrichten und der Projektnotiz im ki-os-Vault (`04-projects/angel-log.md`)
 > hier drin — knapper als dort, aber vollständig.
 
+## 22.12.2026 (v71) — „Fehler melden" ist raus
+
+Karl: *„Du kannst mal den Angel-Bug-Report-Bot abschalten. […] die App wird sehr wenig benutzt, nur
+von meinem einen Kollegen, und wenn er was hat, dann sagt er es mir. Du kannst dann auch diese
+Funktion in der App löschen von mir aus."*
+
+- **Raus:** „Fehler melden", das Postfach, die rote Zahl am Zahnrad und die Benachrichtigung bei
+  einer Antwort, samt Push im Service Worker. In den Einstellungen bleibt unter „Hilfe" die kurze
+  Einführung. Der Verbindungstest auf der Admin-Seite fragt noch sechs statt sieben Dienste.
+- **Einführung:** Die letzte Karte verspricht kein Postfach und keine Antwort in ein bis zwei
+  Tagen mehr.
+- **Datenschutz:** Der lange Punkt zu den Fehlermeldungen ist weg. Dafür steht da, dass frühere
+  Meldungen noch gespeichert sind und damals über Discord gingen. Stand: Dezember 2026.
+- **Unverändert:** Die Tabellen in der Datenbank (`angel_meldungen`, `angel_push`) und das SQL dazu
+  bleiben liegen, dort wurde nichts gelöscht. Fänge, Fotos und Abgleich sind nicht angefasst.
+
 ## 24.10.2026 (v70) — Auswertung über Windrichtung
 
 Nach v69 gefragt, ob die Windrichtung auch dazukommt — Karl: *„Ja, auch einbauen"*.

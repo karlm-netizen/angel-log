@@ -550,13 +550,6 @@ PROBEN = [
      "  const o = { lat: state.form.lat, lon: state.form.lon }, m = TEST_MEER;",
      'nie mit dem eigenen Standort'),
 
-    # 🔴 Eine echte Meldung landete in Karls Discord-Kanal.
-    ('Verbindung: "Fehler melden" schickt eine echte Meldung',
-     'index.html',
-     "      return api(MELD_TABELLE + '?select=id&limit=1');",
-     "      return api(MELD_TABELLE, { method: 'POST', body: '{\"text\":\"Verbindungstest\"}' });",
-     'es wird nichts geschrieben'),
-
     ('Verbindung: ohne Frist bleibt ein haengender Dienst fuer immer "laeuft"',
      'index.html',
      "      const r = await mitFrist(verbindungAnfragen(art), frist);",

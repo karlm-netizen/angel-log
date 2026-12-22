@@ -448,14 +448,9 @@ setTimeout(function(){
     flex-direction:column; align-items:center; gap:3px; font-size:11px; font-weight:600}
   .tab.on{color:var(--accent)}
   .tab svg{width:25px; height:25px}
-  /* 🔴 `font-size:0` und NICHT `display:none` — die rote Zahl am Zahnrad hängt IM Wort-Span.
-     Mit `display:none` verschwände sie mit: eine Nachricht im Postfach, die niemand sieht,
-     und nirgends würde etwas rot. So bleibt der Span stehen, schrumpft auf null und trägt
-     die Zahl weiter; jeder Knopf behält nebenbei seinen Namen für eine Vorlesehilfe.
-     Die PC-Fassung unten holt die Schrift zurück. */
+  /* `font-size:0` und nicht `display:none`: so behält jeder Knopf seinen Namen für eine
+     Vorlesehilfe. Die PC-Fassung unten holt die Schrift zurück. */
   .navtxt{position:static; font-size:0; line-height:0}
-  /* Die Zahl rechts oben neben dem Symbol, nicht am Rand eines breiten Knopfes. */
-  .tab .badge{top:5px; left:50%; right:auto; margin-left:4px; box-shadow:0 0 0 2px var(--card)}
   /* ---- Die Blase um den aktiven Reiter (aus gym-log, dort seit dem 15.09.2026) ----
      EIN Element, das wandert — nicht eine Blase je Knopf, die an- und ausgeht; nur so
      „kommt sie mit". Wohin, rechnet navBlaseSetzen() aus dem aktiven Knopf aus.
@@ -529,10 +524,8 @@ setTimeout(function(){
        senkrechten Leiste wäre eine zweite Markierung für dieselbe Sache. */
     #navblase{display:none}
     /* ⚠️ Schrift ZURÜCKSETZEN: die Handy-Regel dreht sie im Span auf 0, und ein
-       `.tab{font-size}` hilft dagegen nichts. Ohne das wäre die Seitenleiste unbeschriftet.
-       `relative`, damit die rote Zahl am Wort klebt und nicht an der Knopfbreite. */
+       `.tab{font-size}` hilft dagegen nichts. Ohne das wäre die Seitenleiste unbeschriftet. */
     .navtxt{position:relative; font-size:inherit; line-height:normal}
-    .tab .badge{top:-7px; left:auto; right:-15px; margin-left:0}
     /* Fangliste mehrspaltig — der eigentliche Gewinn am großen Bildschirm.
        ⚠️ Seit dem 13.08.2026 sind die Kacheln hochkant und stehen schon am Handy zu
        zweit. Hier geht es deshalb nur noch um **mehr als zwei** Spalten; 330 px waren
@@ -674,54 +667,6 @@ setTimeout(function(){
   .adm-liste > div > span:last-child{text-align:right; overflow-wrap:anywhere}
   .adm-liste .gut{color:var(--accent)}
   .adm-liste .schlecht{color:var(--danger)}
-
-  /* Das kleine Fenster nach dem Abschicken einer Meldung (16.08.2026, Karls Ansage:
-     „ich will ein kleines fenster ferstehst du pop up").
-     ⚠️ Bis v52 war das ein `.card` mitten in den Einstellungen. Sachlich richtig
-     einsortiert und trotzdem übersehen — dort stehen schon sechs Kästen untereinander,
-     und der siebte sieht aus wie der sechste. Ein Fenster über der Seite ist der
-     Unterschied zwischen „steht da" und „wird gelesen".
-     ⚠️ **z-index 2600: über der Führung (2400), aber unter Anmeldung (3000) und
-     Einführung (3200).** Andersherum läge es über dem Anmeldedialog — und ohne Konto
-     wird die Frage ohnehin nicht gestellt (siehe pushFrageNoetig).
-     ⚠️ `[hidden]` bleibt der Schalter, damit das bestehende `box.hidden = …` weiter
-     gilt. `.pupup[hidden]` ist spezifischer als `.pupup` und gewinnt deshalb. */
-  .pupup{position:fixed; inset:0; z-index:2600; display:flex;
-    align-items:center; justify-content:center; padding:20px}
-  .pupup[hidden]{display:none}
-  .pupup .schatten{position:absolute; inset:0; background:rgba(0,0,0,.6)}
-  .pupup .fenster{position:relative; background:var(--card); border:1px solid var(--line);
-    border-radius:16px; padding:18px 18px 16px; width:100%; max-width:340px;
-    box-shadow:0 14px 40px rgba(0,0,0,.45)}
-  .pupup .fenster h3{font-size:15.5px; margin:0 0 6px}
-  .pupup .fenster p{font-size:13px; line-height:1.5; color:var(--muted); margin:0 0 12px}
-  .pupup .knoepfe{display:flex; gap:8px; flex-wrap:wrap}
-  /* ⚠️ `[hidden]` muss hier NOCHMAL stehen. `display:flex` aus der Zeile darüber ist
-     spezifischer als das eingebaute `[hidden]{display:none}` und gewinnt sonst — dann
-     stehen beide Knopfreihen gleichzeitig im Fenster. Am 16.08.2026 genau so passiert.
-     ⚠️ Und die Prüfung war dabei grün: sie hat gemessen, in welchem Kasten der Ja-Knopf
-     steckt, nicht ob er zu sehen ist. Aufgefallen ist es erst beim Ansehen des Bildes.
-     Dieselbe Falle wie beim Fenster selbst, zwanzig Zeilen weiter oben. */
-  .pupup .knoepfe[hidden]{display:none}
-  .pupup .knoepfe .btn{margin:0; width:auto; flex:1 1 auto; padding:9px 14px}
-
-  /* Die rote Zahl — am Zahnrad oben und am Postfach-Knopf in den Einstellungen.
-     ⚠️ Feste Farben, kein Palettenwert: sie muss auf allen zwölf Paletten gleich
-     laut sein. Eine Palettenfarbe wäre auf der einen schreiend und auf der
-     nächsten kaum zu sehen — und dann meldet sie nichts mehr. */
-  .badge{position:absolute; top:-2px; right:-2px; min-width:17px; height:17px;
-    padding:0 4px; border-radius:999px; background:#e5484d; color:#fff;
-    font-size:11px; font-weight:700; line-height:17px; text-align:center;
-    box-shadow:0 0 0 2px var(--bg); pointer-events:none}
-  /* Im Knopf steht sie in der Zeile mit, nicht darüber. */
-  .badge.inline{position:static; box-shadow:none; margin-left:6px; display:inline-block}
-  /* ⚠️ Diese Regel muss **nach** `.badge.inline` stehen. Beide sind gleich stark
-     (Klasse+Attribut bzw. zwei Klassen), und bei Gleichstand gewinnt die spätere —
-     stand `[hidden]` davor, setzte `.inline` sein `display:inline-block` wieder
-     durch, und am Postfach klebte eine **rote 0**, obwohl `hidden` gesetzt war
-     (Karls Meldung vom 12.08.2026). Am Zahnrad fiel es nicht auf: das trägt kein
-     `.inline` und war deshalb wirklich weg. */
-  .badge[hidden]{display:none}
 
   /* ⚠️ Hier standen 14 Zeilen für den Einstellungs-Vorhang: dunkler Hintergrund,
      von unten einfahrendes Blatt mit runden Ecken, `max-height:86vh` samt
@@ -1345,44 +1290,8 @@ function splashWeg(){
     <!-- ⚠️ Hier stand bis zum 12.08.2026 der Konto-Block. Karls Ansage: „der ganze
          sync konto löschen kram bitte nach ganz unten." Er steht jetzt als
          Letztes auf der Seite — die Begründung dort. -->
-    <!-- Karls Ansage vom 09.08.2026: „support für bugs". Siehe meldungAnlegen(). -->
-    <label class="f">Hilfe & Fehler melden</label>
-    <p class="tiny muted" style="margin:0 0 8px; line-height:1.5">
-      Etwas geht nicht oder sieht falsch aus? Schreib es auf — auch ohne Netz.
-      Die Meldung wartet dann im Gerät und geht beim nächsten Abgleich raus.
-    </p>
+    <label class="f">Hilfe</label>
     <button class="btn" id="btn-hilfe" style="margin-bottom:8px">Kurze Einführung ansehen</button>
-    <button class="btn" id="btn-bug" style="margin-bottom:8px">🐞 Fehler melden</button>
-    <!-- Das Postfach steht direkt unter dem Melden-Knopf, weil es dasselbe Thema
-         von der anderen Seite ist: hier geht die Frage raus, dort kommt die
-         Antwort an. Getrennt voneinander wäre beides halb. -->
-    <button class="btn" id="btn-postfach" style="margin-bottom:8px">📬 Postfach<span class="badge inline" id="badge-post" hidden></span></button>
-    <div id="postfach" hidden style="margin-bottom:12px"></div>
-    <!-- Push (13.08.2026, Karls Ansage: „nur von wegen neue antwort auf dein ticket,
-         ganz einfach"). Steht direkt beim Postfach, weil es dasselbe Thema ist: das
-         Postfach zeigt die Antwort, die Benachrichtigung ruft dazu. -->
-    <button class="btn" id="btn-push" style="margin-bottom:6px">🔔 Bei Antwort benachrichtigen</button>
-    <p class="tiny muted" id="push-info" style="margin:0 0 12px; line-height:1.5"></p>
-    <div id="bug-form" hidden style="margin-bottom:12px">
-      <label class="f" for="bug-text">Was ist passiert?</label>
-      <textarea class="in" id="bug-text" rows="4"
-        placeholder="Was wolltest du tun, und was ist stattdessen passiert?"></textarea>
-      <!-- ⚠️ Hier stand ein Kasten „Das geht automatisch mit:" mit dem vollständigen
-           Umfeld (Fassung, User-Agent, Bildschirm, Netz, Anzahl Fänge …). Karls
-           Ansage am 10.08.2026: raus damit, und wenn es genannt werden muss, dann
-           in der Datenschutzerklärung.
-           Er hat recht. Der Kasten war länger als das Eingabefeld darüber und
-           bestand zur Hälfte aus einer User-Agent-Zeile — wer gerade melden will,
-           dass etwas kaputt ist, bekam als Erstes eine Wand aus Technik zu lesen.
-           **Mitgeschickt wird unverändert dasselbe**; es steht jetzt vollständig
-           und ausdrücklich in der Datenschutzerklärung statt hier im Weg. -->
-      <p class="tiny muted" style="margin:8px 0 10px; line-height:1.5">
-        Ein paar technische Angaben gehen automatisch mit — was genau, steht in der
-        <b>Datenschutzerklärung</b> weiter unten.
-      </p>
-      <button class="btn" id="btn-bug-ab">Abschicken</button>
-      <p class="tiny muted" id="bug-warten" style="margin:8px 0 0" hidden></p>
-    </div>
     <!-- Hier stand vom 22.09. bis v65 der Admin-Block. Seit v66 ist er eine eigene Seite
          (#v-admin, ganz unten in <main>) — Karls Ansage: „ein Admin Panel ein richtiges". -->
     <label class="f">Datenschutz</label>
@@ -1451,49 +1360,6 @@ function splashWeg(){
 </button>
 
 <!-- ======================= ANMELDEN ======================= -->
-<!-- Die Frage nach der Benachrichtigung, direkt nach dem Abschicken einer Meldung
-     (14.08.2026) — seit dem 16.08.2026 ein kleines Fenster über der Seite statt eines
-     Kastens in den Einstellungen (Karls Ansage: „ich will ein kleines fenster").
-     ⚠️ Sie steht hier bei den anderen festen Ebenen und **nicht** in #bug-form: das
-        Formular wird beim Abschicken zugeklappt, und alles darin ginge mit zu. -->
-<div class="pupup" id="push-frage" hidden role="dialog" aria-modal="true"
-     aria-labelledby="pf-titel">
-  <div class="schatten" id="pf-schatten"></div>
-  <div class="fenster">
-    <!-- ⚠️ Zwei Fassungen im Markup statt einer, die per JS umgeschrieben wird.
-         Der Sprach-Rundgang sammelt die festen Beschriftungen EINMAL beim Start ein;
-         was danach per textContent gesetzt wird, kennt er nicht und lässt es auf Deutsch
-         stehen. Zwei Blöcke zum Ein- und Ausblenden sind deshalb nicht umständlicher,
-         sondern der einzige Weg, der auf Englisch auch stimmt. -->
-    <div id="pf-fragen">
-      <h3 id="pf-titel">Sollen wir dich benachrichtigen?</h3>
-      <!-- ⚠️ Dieser Absatz ist EIN Textknoten und muss einer bleiben. Der Sprach-Rundgang
-           sammelt Textknoten einzeln ein; ein <b> mittendrin zerlegte ihn in drei Stücke,
-           von denen keins mehr im Wörterbuch stünde — die englische App zeigte dort dann
-           stillschweigend Deutsch. -->
-      <p>Sobald jemand auf deine Meldung antwortet, bekommst du eine Nachricht aufs Gerät — auch wenn die App zu ist. Sonst siehst du die Antwort erst, wenn du das nächste Mal ins Postfach schaust.</p>
-    </div>
-    <!-- Seit 16.08.2026 (Karls Ansage: „sie soll gerade wenn der nutzer es blockiert hat
-         nochmal fragen"). ⚠️ Hier steht bewusst KEIN „Ja"-Knopf: bei „blockiert" tut
-         Notification.requestPermission() nichts mehr, der Browser zeigt den Systemdialog
-         kein zweites Mal. Ein Knopf, der garantiert wirkungslos ist, wäre schlimmer als
-         keiner — deshalb der Weg statt des Knopfes. -->
-    <div id="pf-blockiert" hidden>
-      <h3 id="pf-titel-b">Benachrichtigungen sind blockiert</h3>
-      <p>Für diese Seite stehen sie auf „nicht erlauben". Das kann die App nicht selbst ändern, nur du im Browser: am Rechner auf das Zeichen links neben der Adresse tippen und Benachrichtigungen erlauben, am iPhone unter Einstellungen → Mitteilungen → Angel-Log.</p>
-    </div>
-    <p class="tiny" style="margin:-6px 0 12px">Die Einstellung gilt nur für dieses Gerät.</p>
-    <div class="knoepfe" id="pf-knoepfe-fragen">
-      <button class="btn sm primary" id="pf-ja">🔔 Ja, benachrichtigen</button>
-      <button class="btn sm" id="pf-nein">Nein danke</button>
-    </div>
-    <div class="knoepfe" id="pf-knoepfe-blockiert" hidden>
-      <button class="btn sm primary" id="pf-ok">Alles klar</button>
-      <button class="btn sm" id="pf-nie">Nicht mehr fragen</button>
-    </div>
-  </div>
-</div>
-
 <div class="gate" id="gate"><div class="inner" id="gate-inner"></div></div>
 
 <!-- Kurze Einführung. Siehe tourZeigen(). -->
@@ -1538,7 +1404,7 @@ function splashWeg(){
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3.1"/>
       <path d="M19.2 13.2a7.4 7.4 0 0 0 0-2.4l2-1.5-2-3.4-2.3 1a7.4 7.4 0 0 0-2.1-1.2L14.4 3H9.6l-.4 2.7a7.4 7.4 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.4 7.4 0 0 0 2.1 1.2l.4 2.7h4.8l.4-2.7a7.4 7.4 0 0 0 2.1-1.2l2.3 1 2-3.4z"/>
-    </svg><span class="navtxt">Einstellungen<span class="badge" id="badge-set" hidden></span></span>
+    </svg><span class="navtxt">Einstellungen</span>
   </button>
 </nav>
 
@@ -1873,30 +1739,6 @@ const EN = {
   'Karte nicht ladbar': 'Map not loadable',
   'Neu anfangen': 'Start fresh',
   'nur hier': 'this device only',
-  /* Push-Benachrichtigung (13.08.2026). */
-  'Bei Antwort benachrichtigen': 'Notify me about replies',
-  'Benachrichtigung ausschalten': 'Turn notifications off',
-  'Benachrichtigung ist an': 'Notifications are on',
-  'Benachrichtigung ist aus': 'Notifications are off',
-  'Anmelden fehlgeschlagen:': 'Could not subscribe:',
-  'Dafür brauchst du ein Konto': 'That needs an account',
-  'Konnte nicht gespeichert werden — später nochmal': 'Could not be saved — try again later',
-  'Ohne Erlaubnis geht es nicht — in den Geräte-Einstellungen änderbar':
-    'It does not work without permission — you can change that in your device settings',
-  ['Benachrichtigungen gehen auf diesem Gerät nicht. Am iPhone brauchst du dafür die App '
-  + 'auf dem Home-Bildschirm: in Safari öffnen, Teilen → „Zum Home-Bildschirm".']:
-    'Notifications do not work on this device. On iPhone the app has to be on your home '
-  + 'screen: open it in Safari, then Share → “Add to Home Screen”.',
-  'Dafür brauchst du ein Konto — sonst weiß niemand, wohin die Antwort gehört.':
-    'That needs an account — otherwise nobody knows whose reply it is.',
-  'Dieses Gerät bekommt eine Nachricht, sobald eine deiner Meldungen beantwortet wird.':
-    'This device gets a notification as soon as one of your reports is answered.',
-  ['Du hast Benachrichtigungen für diese Seite abgelehnt. Das lässt sich nur in den '
-  + 'Einstellungen des Geräts wieder ändern.']:
-    'You have blocked notifications for this site. That can only be changed in your device '
-  + 'settings.',
-  'Nur bei einer Antwort auf deine eigene Meldung — sonst schickt die App nichts.':
-    'Only when one of your own reports gets a reply — the app sends nothing else.',
   /* Sortierung der Fangliste (13.08.2026). */
   'Neueste zuerst': 'Newest first',
   'Älteste zuerst': 'Oldest first',
@@ -2031,8 +1873,7 @@ const EN = {
   'Zeigt, wie sich deine Fänge verteilen — nicht, was besser fängt. Dafür müssten auch Ansitze ohne Fang erfasst sein.': 'This shows how your catches are distributed — not what catches better. For that, blank sessions would have to be recorded too.',
   'Sprache': 'Language',
   'Farbpalette': 'Colour palette',
-  'Hilfe & Fehler melden': 'Help & report a problem',
-  'Etwas geht nicht oder sieht falsch aus? Schreib es auf — auch ohne Netz. Die Meldung wartet dann im Gerät und geht beim nächsten Abgleich raus.': 'Something not working or looking wrong? Write it down — offline too. The report then waits on your device and goes out with the next sync.',
+  'Hilfe': 'Help',
   'Kurze Einführung ansehen': 'View the short introduction',
   /* Einführung, auf den Aufbau vom 13.08. nachgezogen (14.08.2026). */
   'Du trägst jeden Fang ein: Art, Länge, Gewicht, Köder und Fotos. Unter „Fänge" stehen sie danach als Bildkacheln nebeneinander — mit Suche, Sortierung und Karte, statt verstreut in der Kamerarolle.':
@@ -2042,25 +1883,6 @@ const EN = {
     'Home is the first view: your fishing time and the weather at the water with the hours ahead. The bar at the bottom takes you anywhere in four steps: Home, Catches, New catch, Settings.',
   'Beißt der Hecht wirklich bei fallendem Luftdruck? Welche Köderfarbe bringt bei dir mehr? Solche Fragen stellst du dir unter „Fänge" selbst zusammen — du wählst, was gezählt wird und worüber. Gerechnet wird ausschließlich mit deinen eigenen Fängen.':
     'Does pike really bite on falling pressure? Which bait colour works better for you? You put questions like that together yourself under “Catches” — you choose what gets counted and against what. The maths uses your own catches and nothing else.',
-  '🐞 Fehler melden': '🐞 Report a problem',
-  '📬 Postfach': '📬 Mailbox',
-  /* Die Frage nach dem Abschicken einer Meldung (14.08.2026). */
-  'Sollen wir dich benachrichtigen?': 'Shall we notify you?',
-  'Sobald jemand auf deine Meldung antwortet, bekommst du eine Nachricht aufs Gerät — auch wenn die App zu ist. Sonst siehst du die Antwort erst, wenn du das nächste Mal ins Postfach schaust.':
-    'As soon as someone replies to your report, your device gets a message — even when the app is closed. Otherwise you will only see the reply the next time you open your mailbox.',
-  '🔔 Ja, benachrichtigen': '🔔 Yes, notify me',
-  'Nein danke': 'No thanks',
-  'Die Einstellung gilt nur für dieses Gerät.': 'This setting applies to this device only.',
-  /* Die blockierte Fassung des Fensters (16.08.2026). */
-  'Benachrichtigungen sind blockiert': 'Notifications are blocked',
-  ['Für diese Seite stehen sie auf „nicht erlauben". Das kann die App nicht selbst ändern, '
-   + 'nur du im Browser: am Rechner auf das Zeichen links neben der Adresse tippen und '
-   + 'Benachrichtigungen erlauben, am iPhone unter Einstellungen → Mitteilungen → Angel-Log.']:
-    'They are set to "block" for this site. The app cannot change that itself — only you can, '
-    + 'in your browser: on a computer, tap the icon to the left of the address and allow '
-    + 'notifications; on an iPhone go to Settings → Notifications → Angel-Log.',
-  'Alles klar': 'Got it',
-  'Nicht mehr fragen': 'Stop asking',
   'Führung beenden': 'End walkthrough',
   'Alles klar': 'Got it',
   'Ersten Fang eintragen': 'Log your first catch',
@@ -2079,6 +1901,8 @@ const EN = {
   'Damit liegt dein erster Fang im Buch. Ab dem zweiten oder dritten fangen die Auswertungen an, etwas zu zeigen.':
     'That puts your first catch in the book. From the second or third on, the charts start to show something.',
   'Wir bleiben dran': 'We keep at it',
+  'Die App wird weiterentwickelt. Wenn dir etwas fehlt oder nicht funktioniert, sag einfach Bescheid.':
+    'The app keeps being developed. If something is missing or not working, just let us know.',
   'Wo angelst du?': 'Where do you fish?',
   'Fänge': 'Catches',
   'Liste': 'List',
@@ -2099,24 +1923,6 @@ const EN = {
   'Auf welche Fische hast du es abgesehen?': 'Which fish are you after?',
   'Mehrfach möglich — sie stehen beim Eintragen ganz oben. Kein Muss: eintragen kannst du sowieso jeden Fisch.':
     'Pick as many as you like — they will sit at the top when you log a catch. Not a limit: you can always log any fish.',
-  'Noch kurz warten': 'Just a moment',
-  'Hier stehen deine Meldungen der letzten 30 Tage — und die Antworten darauf.':
-    'Your reports from the last 30 days — and the replies to them.',
-  'Du hast in diesem Zeitraum noch nichts gemeldet.':
-    'You have not reported anything in that period.',
-  'offen': 'open',
-  'neu': 'new',
-  'beantwortet': 'answered',
-  'Antwort': 'Reply',
-  'Was ist passiert?': 'What happened?',
-  'Was wolltest du tun, und was ist stattdessen passiert?': 'What were you trying to do, and what happened instead?',
-  'Das geht automatisch mit:': 'This is sent along automatically:',
-  'Abschicken': 'Send',
-  'Bitte kurz beschreiben, was passiert ist': 'Please describe briefly what happened',
-  'Danke — ist notiert und geht mit dem nächsten Abgleich raus': 'Thanks — noted, and it goes out with the next sync',
-  'Eine Meldung wartet noch auf Netz und geht beim nächsten Abgleich raus.': 'One report is still waiting for a connection and goes out with the next sync.',
-  'Meldungen warten noch auf Netz und gehen beim nächsten Abgleich raus.': 'reports are still waiting for a connection and go out with the next sync.',
-  'Melden fehlgeschlagen': 'Reporting failed',
   'Datenschutz': 'Privacy',
   'Datenschutzerklärung': 'Privacy policy',
   '⬇︎ Meine Daten herunterladen': '⬇︎ Download my data',
@@ -2258,11 +2064,10 @@ const EN = {
   'Vorschau — kein Fang gespeichert': 'Preview — no catch saved',
   // Die Admin-Seite, Paket 3 (v67): Verbindungen, App-Stand, Testdaten
   'Verbindungen': 'Connections',
-  'Fragt jeden Dienst, den die App benutzt, einmal an — mit einem festen Punkt bei Kiel, nicht mit deinem Standort. Geschrieben wird dabei nichts; ob eine Fehlermeldung wirklich in Discord ankommt, sagt der Test deshalb nicht.': 'Asks every service the app uses once — with a fixed point near Kiel, not with your location. Nothing is written, so whether a bug report really arrives in Discord is something this test cannot tell.',
+  'Fragt jeden Dienst, den die App benutzt, einmal an — mit einem festen Punkt bei Kiel, nicht mit deinem Standort. Geschrieben wird dabei nichts.': 'Asks every service the app uses once — with a fixed point near Kiel, not with your location. Nothing is written.',
   '🔌 Verbindungen testen': '🔌 Test connections',
   'Wird getestet …': 'Testing …',
   'Konto und Fänge (Supabase)': 'Account and catches (Supabase)',
-  'Fehler melden (bis zur Tabelle)': 'Report a problem (up to the table)',
   'Wetter (Open-Meteo)': 'Weather (Open-Meteo)',
   'Meerestemperatur (Open-Meteo)': 'Sea temperature (Open-Meteo)',
   'Wassertemperatur (PEGELONLINE)': 'Water temperature (PEGELONLINE)',
@@ -2330,7 +2135,7 @@ const NICHT_UEBERSETZEN = ['#list', '#stats-body', '#detail-body', '#konto', '#a
   '#tour-inner', '#ds-text', '#g-ds-text', '#map', '#splash', '#toast',
   '#viewer', '#zeit-gesamt', '#zeit-laeuft', '#zeit-warnung', '#korr-start',
   '#st-count', '#st-waters', '#st-cloud', '#map-count', '#stats-pill',
-  '#trueb-info', '#mond-anzeige', '#geo-info', '#bug-warten', '#sicherung-text'].join(',');
+  '#trueb-info', '#mond-anzeige', '#geo-info', '#sicherung-text'].join(',');
 
 /* Die festen Beschriftungen einmal einsammeln, mit ihrem deutschen Urtext.
    Der Urtext muss aufgehoben werden: ohne ihn ließe sich von Englisch nicht
@@ -4431,11 +4236,11 @@ $('#btn-export').onclick = async () => {
 const SUPA_URL = 'https://vxyvkyhbomdpdyqtbeza.supabase.co';
 const SUPA_KEY = 'sb_publishable_O4y_6usvex1qBRrCX9z0ww_Ib6XwuGZ';
 
-/* Fassung der App. Steht in einer Fehlermeldung mit drin — ohne sie ist „geht
-   nicht" nicht zuzuordnen, weil eine PWA am iPhone wochenlang eine alte Seite
+/* Fassung der App, zu sehen auf der Admin-Seite — ohne sie ist „geht nicht"
+   nicht zuzuordnen, weil eine PWA am iPhone wochenlang eine alte Seite
    zeigen kann (siehe der Fall vom 08.08.).
    ⚠️ Muss zum Cache-Namen in sw.js passen; eine Prüfung wacht darüber. */
-const FASSUNG = 'v70';
+const FASSUNG = 'v71';
 
 const KONTO_KEY = 'angellog-konto';
 /* Die zuletzt an diesem Gerät benutzte E-Mail. Karls Ansage vom 18.08.2026:
@@ -5253,154 +5058,6 @@ async function werteAbgleichen(){
   return raus.length;
 }
 
-/* =================== Fehler melden ===================
-   Karls Ansage vom 09.08.2026: „support für bugs".
-
-   ⚠️ Der Kern ist nicht das Formular, sondern dass eine Meldung **ohne Netz
-   nicht verlorengeht**. Kaputtes fällt beim Benutzen auf, und benutzt wird die
-   App am Wasser — also dort, wo oft kein Empfang ist. Eine Meldung, die nur bei
-   bestehender Verbindung abzuschicken geht, erreicht genau die Fälle nicht, für
-   die sie gebaut ist. Sie liegt deshalb erst im Gerät und geht mit dem nächsten
-   Abgleich hinaus, wie ein Fang.
-
-   ⚠️ Und sie schickt ein Umfeld mit. Ohne das steht in der Tabelle „geht nicht"
-   und niemand kann etwas damit anfangen — bei einer PWA erst recht nicht, die
-   am iPhone wochenlang eine alte Fassung zeigen kann. Was mitgeht, wird vor dem
-   Abschicken angezeigt; nichts davon wird heimlich erhoben. */
-const MELD_TABELLE = '/rest/v1/angel_meldungen';
-const MELD_KEY = 'angellog-meldungen';
-
-function umfeldSammeln(){
-  const u = { fassung: FASSUNG };
-  try { u.geraet = navigator.userAgent; } catch {}
-  try { u.bildschirm = window.innerWidth + '×' + window.innerHeight; } catch {}
-  try { u.netz = navigator.onLine ? 'online' : 'offline'; } catch {}
-  try { u.sprache = navigator.language; } catch {}
-  try {
-    // Vom Home-Bildschirm gestartet oder im Browser? Das erklärt einen Teil der
-    // Meldungen von selbst — etwa alles rund um Aktualisierungen.
-    u.installiert = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-                 || !!navigator.standalone;
-  } catch {}
-  try { u.faenge = state.catches.filter(c => !c.entwurf).length; } catch {}
-  try { u.ungesichert = nichtGesichert().length; } catch {}
-  try {
-    const t = Number(localStorage.getItem(SYNC_KEY + '-zeit') || 0);
-    u.letzterAbgleich = t ? new Date(t).toISOString() : 'nie';
-  } catch {}
-  return u;
-}
-
-function meldungenLesen(){
-  try { return JSON.parse(localStorage.getItem(MELD_KEY) || '[]'); } catch { return []; }
-}
-function meldungenSchreiben(l){
-  try { localStorage.setItem(MELD_KEY, JSON.stringify(l)); } catch {}
-}
-
-/* Legt die Meldung ins Gerät. Das Verschicken ist ein zweiter, eigener Schritt —
-   damit „abgeschickt" nie eine Behauptung ist, die am Netz hängt. */
-function meldungAnlegen(text){
-  const l = meldungenLesen();
-  l.push({ id: uid(), text: String(text).slice(0, 4000), umfeld: umfeldSammeln(),
-           erstellt: new Date().toISOString() });
-  meldungenSchreiben(l);
-  return l.length;
-}
-
-/* ⚠️ Verschickt wird **einzeln, nicht als Stapel** (geändert am 12.08.2026).
-   Vorher ging alles Wartende in einer einzigen Anfrage hinaus. Mit der Bremse in
-   der Datenbank wäre das eine Falle geworden: eine abgewiesene Zeile nimmt in
-   PostgreSQL die ganze Anweisung mit, also auch die Meldungen daneben, die
-   völlig in Ordnung waren. Sie lägen weiter im Gerät, gingen beim nächsten
-   Abgleich wieder zusammen raus und würden wieder zusammen abgewiesen —
-   **für immer**. Einzeln heißt: was durchgeht, ist durch. */
-async function meldungenNachreichen(){
-  if (!cloudAn() || !konto) return 0;
-  const l = meldungenLesen();
-  if (!l.length) return 0;
-
-  let durch = 0;
-  for (const m of l){
-    const r = await api(MELD_TABELLE, { method: 'POST',
-      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ id: m.id, text: m.text, umfeld: m.umfeld }) });
-
-    if (r.ok){ durch++; continue; }
-
-    /* Die Bremse ist kein Fehler, sondern eine Auskunft: „später nochmal".
-       Die Meldung bleibt liegen und geht beim nächsten Abgleich mit. Alles
-       andere ist ein echter Fehlschlag und wird gemeldet. */
-    const txt = await r.text().catch(() => '');
-    if (txt.indexOf('ANGEL_BREMSE') !== -1) break;
-    /* Erst nach dem OK aus der Warteschlange nehmen. Bricht es vorher ab, liegt
-       die Meldung noch da — dieselbe Regel wie beim Push-Stand der Fänge: nie
-       einen Stand behaupten, für den nichts verschickt wurde. */
-    meldungenSchreiben(l.slice(durch));
-    throw new Error(T('Melden fehlgeschlagen') + ' (' + r.status + ')');
-  }
-  meldungenSchreiben(l.slice(durch));
-  return durch;
-}
-
-/* ---------- Das Postfach: Antworten auf eigene Meldungen (12.08.2026) ----------
-   Karls Ansage: eine beantwortete Meldung soll in den Einstellungen auftauchen,
-   mit roter Zahl am Zahnrad und am Postfach, und dort stehen alle Tickets der
-   letzten 30 Tage.
-
-   ⚠️ Der Bestand wird **lokal gespiegelt**. Ohne das wäre das Postfach am Wasser
-   leer — genau dort, wo die App benutzt wird. Es ist eine Kopie zum Anschauen,
-   keine zweite Wahrheit: geschrieben wird nur, was vom Server kam. */
-const POST_KEY = 'angellog-postfach';
-const POST_TAGE = 30;
-
-function postfachLesen(){
-  try { return JSON.parse(localStorage.getItem(POST_KEY) || '[]'); } catch { return []; }
-}
-function postfachSchreiben(l){
-  try { localStorage.setItem(POST_KEY, JSON.stringify(l)); } catch {}
-}
-/* Wie viele beantwortete Meldungen hat der Melder noch nicht gesehen? Das ist
-   die rote Zahl — an beiden Stellen dieselbe, aus derselben Quelle. */
-function postfachUngelesen(){
-  return postfachLesen().filter(m => m.antwort && !m.gelesen_am).length;
-}
-
-async function postfachHolen(){
-  if (!cloudAn() || !konto) return 0;
-  const seit = new Date(Date.now() - POST_TAGE * 864e5).toISOString();
-  const r = await api(MELD_TABELLE
-    + '?select=id,nummer,text,erstellt,antwort,antwort_am,gelesen_am'
-    + '&erstellt=gte.' + encodeURIComponent(seit)
-    + '&order=erstellt.desc&limit=100');
-  if (!r.ok) return 0;
-  const rows = await r.json().catch(() => null);
-  if (!Array.isArray(rows)) return 0;
-  postfachSchreiben(rows);
-  badgesZeichnen();
-  return rows.filter(m => m.antwort && !m.gelesen_am).length;
-}
-
-/* Hakt alle beantworteten Meldungen ab, die gerade gezeigt wurden.
-   ⚠️ Serverseitig über eine eigene Funktion, nicht per UPDATE: eine abgeschickte
-   Meldung soll sich sonst nicht ändern lassen (steht so in supabase.sql). */
-async function postfachAbhaken(ids){
-  const offen = ids || postfachLesen().filter(m => m.antwort && !m.gelesen_am).map(m => m.id);
-  if (!offen.length) return;
-  const jetzt = new Date().toISOString();
-  postfachSchreiben(postfachLesen().map(m =>
-    offen.indexOf(m.id) === -1 ? m : { ...m, gelesen_am: m.gelesen_am || jetzt }));
-  badgesZeichnen();
-  if (!cloudAn() || !konto) return;
-  for (const id of offen){
-    try {
-      await api('/rest/v1/rpc/meldung_gelesen', { method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mid: id }) });
-    } catch {}
-  }
-}
-
 /* Angelzeit und Auswertungen ändern sich beim Tippen, nicht beim Speichern
    eines Fangs — ein eigener, träger Anstoß, damit nicht jeder Tastendruck
    eine Anfrage auslöst. */
@@ -5411,8 +5068,8 @@ function werteAnstossen(){
 }
 
 /* Wie lange nach einem Abgleich das Zurückkommen in die App keinen neuen auslöst.
-   60 s ist der Kompromiss: eine Antwort, die gerade geschrieben wurde, ist beim
-   nächsten Blick da — und wer zwischen App und Kamera hin- und herspringt, löst
+   60 s ist der Kompromiss: ein Fang vom anderen Gerät ist beim nächsten Blick da —
+   und wer zwischen App und Kamera hin- und herspringt, löst
    nicht bei jedem Wechsel eine Übertragung aus. */
 const SICHT_SYNC_PAUSE = 60000;
 
@@ -5440,19 +5097,6 @@ async function syncJetzt(still){
         toast(T('Angelzeit/Auswertungen:') + ' ' + (e.message || 'Abgleich fehlgeschlagen'));
       }
     }
-
-    /* Wartende Fehlermeldungen mitnehmen. Eigener Fang-Block: eine Meldung, die
-       nicht durchkommt, darf den Abgleich der Fänge nicht anhalten — sie bleibt
-       liegen und geht beim nächsten Mal mit. Still, weil das niemanden mitten
-       beim Angeln interessiert. */
-    try { await meldungenNachreichen(); } catch {}
-
-    /* Und in dieselbe Richtung zurück: gibt es Antworten auf frühere Meldungen?
-       ⚠️ Das muss **hier** stehen und nicht erst beim Öffnen des Postfachs. Die
-       rote Zahl ist die einzige Stelle, an der jemand von einer Antwort erfährt —
-       holte man sie erst beim Hineinsehen, erschiene sie nur dem, der ohnehin
-       schon nachschaut. Dann hätte sie gar keine Aufgabe mehr. */
-    try { await postfachHolen(); } catch {}
 
     /* ⚠️ Hier stand nur `renderList()`. Wer gerade auf der **Karte** stand, während
        der Abgleich lief, sah die neuen Fänge nicht: die Liste wurde aufgefrischt, die
@@ -6023,22 +5667,19 @@ async function adminZahlHolen(){
    ⚠️ Gefragt wird mit einem FESTEN Punkt bei Kiel, nie mit dem eigenen Standort. Ob ein
       Dienst antwortet, hängt nicht am Fangort — und die Datenschutzerklärung nennt die
       Koordinaten nur fürs Ausfüllen eines Fangs.
-   ⚠️ Nichts davon schreibt: keine Meldung, kein Fang, keine Zeile. „Fehler melden" wird
-      deshalb nur bis zur Tabelle geprüft. Ob Discord die Nachricht zustellt, sagt dieser
-      Test NICHT — dafür müsste eine echte Meldung raus, und die landet in Karls Kanal.
+   ⚠️ Nichts davon schreibt: kein Fang, keine Zeile.
    ⚠️ Jede Anfrage hat eine Frist. Ein Dienst, der hängt, darf nicht für immer als
       „läuft" dastehen. */
 const TEST_ORT   = { lat: 54.32, lon: 10.13 };   // Kiel
 const TEST_MEER  = { lat: 54.50, lon: 10.30 };   // Kieler Bucht — Meerestemperatur gibt es nur auf See
 const TEST_FRIST = 10000;
-const VERBINDUNGEN = ['konto', 'melden', 'wetter', 'meer', 'pegel', 'gewaesser', 'karte'];
+const VERBINDUNGEN = ['konto', 'wetter', 'meer', 'pegel', 'gewaesser', 'karte'];
 
 /* ⚠️ Als T()-Aufrufe mit festem Text und nicht als Tabelle — dieselbe Regel wie bei
    adminFehlerText(): sonst sähe die Wörterbuch-Prüfung sie nicht. */
 function verbindungName(art){
   switch (art){
     case 'konto':     return T('Konto und Fänge (Supabase)');
-    case 'melden':    return T('Fehler melden (bis zur Tabelle)');
     case 'wetter':    return T('Wetter (Open-Meteo)');
     case 'meer':      return T('Meerestemperatur (Open-Meteo)');
     case 'pegel':     return T('Wassertemperatur (PEGELONLINE)');
@@ -6084,9 +5725,6 @@ async function verbindungAnfragen(art){
     case 'konto':
       if (!konto || !konto.access_token) throw adminFehler('abgemeldet');
       return api(TABELLE + '?select=id&limit=1');
-    case 'melden':
-      if (!konto || !konto.access_token) throw adminFehler('abgemeldet');
-      return api(MELD_TABELLE + '?select=id&limit=1');
     case 'wetter':
       return fetch(`https://api.open-meteo.com/v1/forecast?latitude=${o.lat}&longitude=${o.lon}&current=temperature_2m`);
     case 'meer':
@@ -6365,7 +6003,7 @@ function renderAdmin(){
     <button class="btn" id="admin-fuehrung" style="margin-bottom:18px">${T('▶︎ Führung durch den ersten Fang')}</button>
     <label class="f">${T('Verbindungen')}</label>
     <p class="tiny muted" style="margin:0 0 8px; line-height:1.5">${
-      T('Fragt jeden Dienst, den die App benutzt, einmal an — mit einem festen Punkt bei Kiel, nicht mit deinem Standort. Geschrieben wird dabei nichts; ob eine Fehlermeldung wirklich in Discord ankommt, sagt der Test deshalb nicht.')}</p>
+      T('Fragt jeden Dienst, den die App benutzt, einmal an — mit einem festen Punkt bei Kiel, nicht mit deinem Standort. Geschrieben wird dabei nichts.')}</p>
     ${verbindungenTeil()}
     <button class="btn" id="admin-verbindungen-los" style="margin-bottom:18px"${testLaeuft ? ' disabled' : ''}>${
       testLaeuft ? T('Wird getestet …') : T('🔌 Verbindungen testen')}</button>
@@ -6531,17 +6169,10 @@ function datenschutzEN(){
           automatically sends the coordinates of the spot there.</li>
       <li><b>Delivery</b> of the app via GitHub Pages (GitHub Inc.); as with any web
           server, your IP address occurs there.</li>
-      <li><b>Bug reports</b> you send yourself via „Report a problem". Sent along
-          automatically with your text: <b>app version</b>, <b>your browser's
-          identifier</b> (user agent, which includes device and operating system),
-          <b>screen size</b>, <b>language setting</b>, whether the app was started
-          <b>from the home screen</b>, <b>online or offline</b>, the <b>number of your
-          catches</b>, the <b>number of catches not yet backed up</b> and the <b>time
-          of the last sync</b>. Without these a report says „doesn't work" and nobody
-          can do anything with it. The report is stored with the operator and
-          additionally delivered to them as a message via <b>Discord</b> (Discord Inc.,
-          <b>USA</b>). <b>Without a report nothing leaves the device this way</b> — it
-          only happens when you press the button.</li>
+      <li><b>Earlier bug reports:</b> until December 2026 you could send a report from
+          within the app. Whatever you sent then is still stored with the operator (until
+          you delete your account) and was delivered to them as a message via
+          <b>Discord</b> (Discord Inc., <b>USA</b>). Nothing new is sent there.</li>
     </ul>
     <p>All of this is optional: without the map and without automatic filling, every
     catch can be recorded fully by hand. There is no advertising, no tracking, no
@@ -6550,7 +6181,7 @@ function datenschutzEN(){
     and objection (Art. 15–21 GDPR), and to lodge a complaint with a supervisory
     authority. For data portability there is <b>„Download my data"</b> further down —
     it gives you all your catches including photos as a file, without having to ask.</p>
-    <p class="tiny muted">As of September 2026 · <b>The German version is authoritative.</b></p>`;
+    <p class="tiny muted">As of December 2026 · <b>The German version is authoritative.</b></p>`;
 }
 
 function datenschutzDE(){
@@ -6610,18 +6241,10 @@ function datenschutzDE(){
           Ausfüllen gehen die Koordinaten des Fangorts dorthin.</li>
       <li><b>Auslieferung</b> der App über GitHub Pages (GitHub Inc.); dabei fällt
           wie bei jedem Webserver deine IP-Adresse an.</li>
-      <li><b>Fehlermeldungen</b>, die du selbst über „Fehler melden" abschickst.
-          Mit deinem Text gehen automatisch mit: <b>Fassung der App</b>, <b>Kennung
-          deines Browsers</b> (User-Agent, enthält Gerät und Betriebssystem),
-          <b>Bildschirmgröße</b>, <b>Spracheinstellung</b>, ob die App <b>vom
-          Home-Bildschirm</b> gestartet wurde, <b>online oder offline</b>, die
-          <b>Anzahl deiner Fänge</b>, die <b>Anzahl noch nicht gesicherter Fänge</b>
-          und der <b>Zeitpunkt des letzten Abgleichs</b>. Ohne diese Angaben steht in
-          einer Meldung „geht nicht" und niemand kann etwas damit anfangen.
-          Die Meldung wird beim Betreiber gespeichert und ihm zusätzlich als Nachricht
-          über <b>Discord</b> (Discord Inc., <b>USA</b>) zugestellt.
-          <b>Ohne Fehlermeldung geht dabei nichts nach außen</b> — das passiert nur,
-          wenn du den Knopf drückst.</li>
+      <li><b>Frühere Fehlermeldungen:</b> Bis Dezember 2026 konntest du aus der App eine
+          Meldung abschicken. Was du damals geschickt hast, liegt noch beim Betreiber (bis
+          du dein Konto löschst) und ging ihm als Nachricht über <b>Discord</b>
+          (Discord Inc., <b>USA</b>) zu. Neues geht dort nicht mehr hin.</li>
     </ul>
     <p>Beides ist freiwillig: Ohne Karte und ohne automatisches Ausfüllen lässt sich
     jeder Fang vollständig von Hand erfassen. Es gibt keine Werbung, kein Tracking,
@@ -6631,7 +6254,7 @@ function datenschutzDE(){
     einer Aufsichtsbehörde. Für die Datenübertragbarkeit gibt es hier unten
     <b>„Meine Daten herunterladen"</b> — das liefert alle deine Fänge samt Fotos
     als Datei, ohne Umweg über eine Anfrage.</p>
-    <p class="tiny muted">Stand: September 2026</p>`;
+    <p class="tiny muted">Stand: Dezember 2026</p>`;
 }
 
 /* =================== Kurze Einführung ===================
@@ -6712,10 +6335,8 @@ const TOUR = [
   /* Karls Ansage vom 12.08.2026: „schreib nochmal was in die richtung das viele
      updates kommen und wir einen sehr aktiven support haben". */
   { bild: '🛠️', titel: 'Wir bleiben dran',
-    text: 'Die App wird laufend weiterentwickelt — oft mehrmals pro Woche. Wenn dir etwas '
-        + 'fehlt oder nicht funktioniert, schreib es über „Fehler melden" in den '
-        + 'Einstellungen. Das kommt direkt bei uns an, und Probleme sind meist in ein bis '
-        + 'zwei Tagen behoben. Die Antwort findest du danach in deinem Postfach.' }
+    text: 'Die App wird weiterentwickelt. Wenn dir etwas fehlt oder nicht funktioniert, '
+        + 'sag einfach Bescheid.' }
 ];
 let tourNr = 0;
 
@@ -6991,241 +6612,6 @@ function fuehrungZeichnen(){
   }
 }
 
-/* ---------- Fehler melden ---------- */
-function bugWartendZeigen(){
-  const n = meldungenLesen().length;
-  const p = $('#bug-warten');
-  p.hidden = !n;
-  if (n) p.textContent = n === 1
-    ? T('Eine Meldung wartet noch auf Netz und geht beim nächsten Abgleich raus.')
-    : n + ' ' + T('Meldungen warten noch auf Netz und gehen beim nächsten Abgleich raus.');
-}
-
-/* ---------- Die Sperre zwischen zwei Meldungen (12.08.2026) ----------
-   Karls Ansage: „man soll zb nur alle 60 sec ein ticket abschicken können."
-
-   ⚠️ Diese hier ist die **sichtbare** Sperre, nicht die wirksame. Wirksam ist die
-   Mengengrenze in der Datenbank (siehe supabase.sql) — was nur der Browser
-   verbietet, verbietet niemandem etwas, der den Browser umgeht. Hier geht es um
-   etwas anderes: dass man nicht dreimal auf „Abschicken" drückt, weil nichts
-   passiert. Deshalb ein Countdown und keine stumme Absage. */
-const MELDE_SPERRE = 60000;
-const MELDE_ZULETZT = 'angellog-melde-zuletzt';
-let sperrTimer = null;
-
-function sperreRest(){
-  const t = Number(localStorage.getItem(MELDE_ZULETZT) || 0);
-  return Math.max(0, MELDE_SPERRE - (Date.now() - t));
-}
-function sperreZeichnen(){
-  const b = $('#btn-bug-ab');
-  if (!b) return;
-  const rest = sperreRest();
-  clearTimeout(sperrTimer);
-  if (rest <= 0){
-    b.disabled = false;
-    b.textContent = T('Abschicken');
-    return;
-  }
-  b.disabled = true;
-  b.textContent = T('Abschicken') + ' (' + Math.ceil(rest / 1000) + ' s)';
-  /* ⚠️ Der Wecker läuft nur, solange das Formular offen ist — sonst tickt im
-     Hintergrund für immer ein Timer, den niemand mehr sieht. */
-  if (!$('#bug-form').hidden) sperrTimer = setTimeout(sperreZeichnen, 250);
-}
-
-/* ================= Push: bei einer Antwort benachrichtigen (13.08.2026) =================
-   Karls Ansage: „Ja mit pushbenachrichtigung, nur von wegen neue antwort auf dein ticket,
-   ganz einfach."
-
-   Der Weg, von hinten: Karl antwortet in Discord → der Bot trägt die Antwort ein → der Bot
-   schickt einen Anstoß an alle Geräte, die dieser Melder angemeldet hat → der Service
-   Worker zeigt eine Nachricht. Verschickt wird vom **Bot**, nicht von der Datenbank: die
-   Anfrage muss mit dem VAPID-Schlüssel signiert sein, und der gehört nirgends hin, wo die
-   App oder RLS ihn sehen könnten.
-
-   ⚠️ **Am iPhone geht das ausschließlich mit Verknüpfung auf dem Home-Bildschirm.**
-   In Safari selbst gibt es kein `PushManager` — die App muss über „Teilen → Zum
-   Home-Bildschirm" installiert sein (ab iOS 16.4). Das steht auch so in der App, sonst
-   tippt jemand auf einen Knopf, der nie etwas tut, und hält ihn für kaputt.
-
-   ⚠️ **Die Erlaubnis wird nur auf Tippen erfragt.** Ein Berechtigungsdialog beim Start ist
-   das, was man wegtippt — und ein einmal abgelehnter lässt sich nicht erneut stellen. */
-
-/* Der öffentliche VAPID-Schlüssel. Er ist öffentlich und gehört genau hierher; der private
-   steht in der `.env` des Discord-Bots und nirgendwo sonst. */
-const VAPID_PUB = 'BLxEeSl5L86MrjuBwAOcJxk1dEdThUaAsqKSarUpI8EN58iYQUmL2SyFUrmXFnbs3tgCfACcqaVdUjL5FsP2xcg';
-const PUSH_TABELLE = '/rest/v1/angel_push';
-
-/* Der Schlüssel muss als Bytes übergeben werden, nicht als Text. base64url hat statt
-   `+/` die Zeichen `-_` und lässt das Auffüllen weg — `atob` kennt beides nicht. */
-function urlBase64ZuBytes(s){
-  const voll = (s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
-  const roh = atob(voll);
-  return Uint8Array.from(roh, c => c.charCodeAt(0));
-}
-const bytesZuBase64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
-
-const pushMoeglich = () => 'serviceWorker' in navigator && 'PushManager' in window
-                        && 'Notification' in window;
-
-async function pushAnmeldungHolen(){
-  if (!pushMoeglich()) return null;
-  try {
-    const reg = await navigator.serviceWorker.getRegistration();
-    return reg ? await reg.pushManager.getSubscription() : null;
-  } catch { return null; }
-}
-
-async function pushEinschalten(){
-  if (!cloudAn() || !konto){ toast(T('Dafür brauchst du ein Konto')); return; }
-  /* ⚠️ Erst fragen, dann anmelden. `subscribe()` fragt zwar selbst, aber der Fehler bei
-     Ablehnung ist ein nichtssagender `NotAllowedError` — so lässt sich „abgelehnt"
-     von „geht hier nicht" unterscheiden und auch so sagen. */
-  let erlaubnis = Notification.permission;
-  if (erlaubnis === 'default') erlaubnis = await Notification.requestPermission();
-  if (erlaubnis !== 'granted'){
-    toast(T('Ohne Erlaubnis geht es nicht — in den Geräte-Einstellungen änderbar'));
-    pushInfoZeichnen();
-    return;
-  }
-
-  const reg = await navigator.serviceWorker.ready;
-  let sub;
-  try {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,                 // Pflicht; „stille" Pushs sind nicht erlaubt
-      applicationServerKey: urlBase64ZuBytes(VAPID_PUB)
-    });
-  } catch (e){
-    toast(T('Anmelden fehlgeschlagen:') + ' ' + (e.message || e.name || ''));
-    return;
-  }
-
-  const roh = sub.toJSON();
-  const r = await api(PUSH_TABELLE, { method: 'POST',
-    headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-    /* ⚠️ Ohne `user_id`. Die App kennt ihre eigene Benutzer-id nicht — im Gerät liegt
-       nur das Token. In der Tabelle steht dafür `default auth.uid()`, genau wie bei den
-       Fängen; der Server setzt sie aus der Sitzung. */
-    body: JSON.stringify({ endpoint: sub.endpoint,
-                           p256dh: roh.keys.p256dh, auth: roh.keys.auth }) });
-  if (!r.ok){
-    /* ⚠️ Beim Fehlschlag die Anmeldung im Gerät wieder auflösen. Sonst hielte sich das
-       Gerät für angemeldet, während niemand weiß, wohin gesendet werden soll — der
-       Schalter stünde auf „an" und es käme nie etwas. */
-    try { await sub.unsubscribe(); } catch {}
-    toast(T('Konnte nicht gespeichert werden — später nochmal'));
-    return;
-  }
-  toast(T('Benachrichtigung ist an'));
-  pushInfoZeichnen();
-}
-
-async function pushAusschalten(){
-  const sub = await pushAnmeldungHolen();
-  if (!sub){ pushInfoZeichnen(); return; }
-  const endpoint = sub.endpoint;
-  try { await sub.unsubscribe(); } catch {}
-  /* Auch aus der Datenbank nehmen. Bleibt die Zeile stehen, sendet der Bot weiter an eine
-     tote Adresse — das kostet ihn bei jeder Antwort einen fehlschlagenden Aufruf. */
-  if (cloudAn() && konto){
-    try { await api(PUSH_TABELLE + '?endpoint=eq.' + encodeURIComponent(endpoint),
-                    { method: 'DELETE' }); } catch {}
-  }
-  toast(T('Benachrichtigung ist aus'));
-  pushInfoZeichnen();
-}
-
-async function pushInfoZeichnen(){
-  const knopf = $('#btn-push'), info = $('#push-info');
-  if (!knopf) return;
-
-  if (!pushMoeglich()){
-    knopf.hidden = true;
-    /* ⚠️ Der häufigste Fall am iPhone, und er sieht wie ein Fehler aus: in Safari selbst
-       gibt es kein PushManager. Deshalb hier der Weg statt einer Absage. */
-    info.textContent = T('Benachrichtigungen gehen auf diesem Gerät nicht. Am iPhone brauchst '
-      + 'du dafür die App auf dem Home-Bildschirm: in Safari öffnen, Teilen → „Zum '
-      + 'Home-Bildschirm".');
-    return;
-  }
-  knopf.hidden = false;
-
-  if (!cloudAn() || !konto){
-    knopf.disabled = true;
-    info.textContent = T('Dafür brauchst du ein Konto — sonst weiß niemand, wohin die Antwort gehört.');
-    return;
-  }
-  knopf.disabled = false;
-
-  const sub = await pushAnmeldungHolen();
-  const an = !!sub && Notification.permission === 'granted';
-  knopf.textContent = an ? '🔔 ' + T('Benachrichtigung ausschalten')
-                         : '🔔 ' + T('Bei Antwort benachrichtigen');
-  knopf.classList.toggle('primary', !an);
-  info.textContent = an
-    ? T('Dieses Gerät bekommt eine Nachricht, sobald eine deiner Meldungen beantwortet wird.')
-    : (Notification.permission === 'denied'
-        ? T('Du hast Benachrichtigungen für diese Seite abgelehnt. Das lässt sich nur in den '
-          + 'Einstellungen des Geräts wieder ändern.')
-        : T('Nur bei einer Antwort auf deine eigene Meldung — sonst schickt die App nichts.'));
-}
-
-$('#btn-push').onclick = async () => {
-  const sub = await pushAnmeldungHolen();
-  if (sub && Notification.permission === 'granted') await pushAusschalten();
-  else await pushEinschalten();
-};
-
-/* ---------- Das Postfach ---------- */
-function badgesZeichnen(){
-  const n = postfachUngelesen();
-  for (const id of ['#badge-set', '#badge-post']){
-    const el = $(id);
-    if (!el) continue;
-    el.hidden = !n;
-    el.textContent = n > 9 ? '9+' : String(n);
-  }
-}
-
-function postfachRendern(){
-  const box = $('#postfach');
-  const alle = postfachLesen()
-    .slice()
-    .sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt)));
-
-  if (!alle.length){
-    box.innerHTML = `<p class="tiny muted" style="line-height:1.5">${
-      T('Hier stehen deine Meldungen der letzten 30 Tage — und die Antworten darauf.')
-      }<br>${T('Du hast in diesem Zeitraum noch nichts gemeldet.')}</p>`;
-    return;
-  }
-
-  /* ⚠️ Die neuen werden **vor** dem Abhaken markiert. Würde erst abgehakt und
-     dann gezeichnet, wäre die Zahl weg und man sähe nicht mehr, welche der
-     Antworten die neue war — die rote Zahl hätte einen dann umsonst gerufen. */
-  const neu = alle.filter(m => m.antwort && !m.gelesen_am).map(m => m.id);
-
-  box.innerHTML = alle.map(m => {
-    const offen = !m.antwort;
-    return `<div class="card" style="margin-bottom:8px; padding:12px">
-      <div class="tiny muted" style="display:flex; justify-content:space-between; gap:8px">
-        <span>#${m.nummer} · ${fmtDate(m.erstellt)}</span>
-        <span>${offen ? '⏳ ' + T('offen')
-                : (neu.indexOf(m.id) !== -1 ? '🔴 ' + T('neu') : '✅ ' + T('beantwortet'))}</span>
-      </div>
-      <div style="font-size:14px; line-height:1.5; margin-top:6px">${esc(m.text)}</div>
-      ${m.antwort ? `<div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--line)">
-        <div class="tiny muted">${T('Antwort')}${m.antwort_am ? ' · ' + fmtDate(m.antwort_am) : ''}</div>
-        <div style="font-size:14px; line-height:1.55; margin-top:4px">${esc(m.antwort)}</div>
-      </div>` : ''}
-    </div>`;
-  }).join('');
-
-  if (neu.length) postfachAbhaken(neu);
-}
-
 /* ⚠️ Die beiden Namen im Auswahlfeld werden NICHT übersetzt. „Deutsch" heißt auf
    Englisch „German" — wer die App gerade auf Deutsch stehen hat und kein Deutsch
    kann, sucht aber nach „English", nicht nach „Englisch". Sprachnamen stehen
@@ -7233,163 +6619,6 @@ function postfachRendern(){
 $('#sprache').onchange = e => spracheSetzen(e.target.value);
 
 $('#btn-hilfe').onclick = () => { sheetZu(); tourZeigen(); };
-
-$('#btn-bug').onclick = () => {
-  const box = $('#bug-form');
-  box.hidden = !box.hidden;
-  if (box.hidden) return;
-  /* Das Umfeld wird beim Abschicken erhoben, nicht mehr beim Aufklappen angezeigt
-     (Karls Ansage vom 10.08.2026) — es steht jetzt in der Datenschutzerklärung. */
-  bugWartendZeigen();
-  sperreZeichnen();
-  $('#bug-text').focus();
-};
-
-$('#btn-postfach').onclick = async () => {
-  const box = $('#postfach');
-  box.hidden = !box.hidden;
-  if (box.hidden) return;
-  /* Erst zeichnen, was da ist — dann nachfragen. Ohne Netz steht das Postfach
-     damit trotzdem sofort da, statt leer zu bleiben, bis eine Anfrage scheitert. */
-  postfachRendern();
-  try { await postfachHolen(); postfachRendern(); } catch {}
-};
-
-$('#btn-bug-ab').onclick = async () => {
-  const feld = $('#bug-text');
-  const text = feld.value.trim();
-  if (text.length < 5) return toast(T('Bitte kurz beschreiben, was passiert ist'));
-
-  const rest = sperreRest();
-  if (rest > 0){
-    return toast(T('Noch kurz warten') + ' — ' + Math.ceil(rest / 1000) + ' s');
-  }
-
-  meldungAnlegen(text);
-  localStorage.setItem(MELDE_ZULETZT, String(Date.now()));
-  feld.value = '';
-  $('#bug-form').hidden = true;
-  /* ⚠️ Die Rückmeldung sagt bewusst „ist notiert" und nicht „ist abgeschickt".
-     Ohne Netz stimmt „abgeschickt" nicht, und eine App, die das behauptet, ist
-     genau das Problem, das am 08.08. zwei Fänge gekostet hat. */
-  toast(T('Danke — ist notiert und geht mit dem nächsten Abgleich raus'));
-  try { await meldungenNachreichen(); } catch {}
-  bugWartendZeigen();
-  sperreZeichnen();
-  /* ⚠️ Die Frage kommt **nach** dem Abschicken, nicht davor und nicht beim Aufklappen:
-     erst jetzt gibt es etwas, worauf geantwortet werden kann. Vorher wäre sie eine
-     Hürde vor dem Melden — und genau das Melden soll leicht bleiben. */
-  try { await pushFrageZeigen(); } catch {}
-};
-
-/* ---- Nach dem Abschicken einer Meldung nach der Benachrichtigung fragen ----
-   Karls Ansage vom 14.08.2026: „Nachdem man ein Ticket abgeschickt hat fragen ob
-   benachrichtiguen angezeigt werden sollen."
-
-   ⚠️ **Erst die eigene Frage, dann der Systemdialog — und das ist hier keine Höflichkeit.**
-   Ein Gerät fragt genau **einmal**; wer wegtippt, hat Benachrichtigungen dauerhaft aus, und
-   die App kann das nie wieder ändern (nur die Geräte-Einstellungen können es). Deshalb
-   kommt der Systemdialog erst nach einem Tipp auf „Ja". Dasselbe Argument steht schon in
-   pushEinschalten() — hier ist es wichtiger, weil die Frage jetzt von selbst auftaucht.
-   ⚠️ **Und sie muss an einem Tipp hängen.** `Notification.requestPermission()` ohne
-   Nutzergeste wird am iPhone abgelehnt — eine Frage, die beim Abschicken von allein den
-   Systemdialog aufriefe, verbrennt also genau die eine Chance, und zwar wirkungslos.
-   ⚠️ Der Kasten steht **außerhalb** von `#bug-form`, das beim Abschicken zugeklappt wird. */
-const PUSH_GEFRAGT = 'angellog-push-gefragt';
-
-/* ⚠️ Die Entscheidung steht **getrennt vom Zustand-Einsammeln**, und zwar damit sie
-   prüfbar ist. Fragt man sie direkt im Browser ab, hängt jede Prüfung daran, ob dieser
-   Browser gerade einen PushManager hat, ob ein Konto angemeldet ist und was das Gerät
-   zur Erlaubnis sagt — dann misst die Prüfung die Umgebung des Prüflaufs und nicht die
-   Regel. Fünf Gründe, die Frage nicht zu stellen; jeder einzelne würde sie zu einer
-   Frage machen, auf die es keine brauchbare Antwort gibt. */
-/* Gibt bewusst DREI Werte zurück, seit dem 16.08.2026:
-   false = gar nicht fragen · 'fragen' = die normale Frage · 'blockiert' = der Weg zurück.
-
-   ⚠️ **Bis v53 war „blockiert" ein Grund zu schweigen.** Meine Überlegung: die App kann
-   eine abgelehnte Erlaubnis nicht mehr ändern, also sei eine Frage sinnlos. **Karls
-   Einwand am 16.08.: „sie soll gerade wenn der nutzer es blockiert hat nochmal fragen."**
-   Er hat recht, und der Fall vom selben Tag beweist es — er hat eine Meldung abgeschickt,
-   ein Fenster erwartet, nichts bekommen, und niemand hat gesagt warum. Genau die stille
-   Strecke, die diese Woche fünfmal zugeschlagen hat.
-   ➡️ Richtig ist: nicht die Frage weglassen, sondern die Antwort ändern. Statt eines
-   wirkungslosen „Ja"-Knopfes steht dort jetzt, wie man es im Browser wieder anschaltet. */
-function pushFrageNoetig(z){
-  if (!z.moeglich)   return false;   // in Safari selbst gibt es keinen PushManager
-  if (!z.konto)      return false;   // ohne Konto weiß niemand, wohin die Antwort geht
-  if (z.gefragt)     return false;   // einmal „Nein danke" ist ein Nein — auch hier
-  if (z.angemeldet)  return false;   // läuft längst
-  return z.erlaubnis === 'denied' ? 'blockiert' : 'fragen';
-}
-
-async function pushFrageZeigen(){
-  const box = $('#push-frage');
-  if (!box) return;
-  box.hidden = true;
-  let gefragt = false;
-  try { gefragt = !!localStorage.getItem(PUSH_GEFRAGT); } catch {}
-  const art = pushFrageNoetig({
-    moeglich:   pushMoeglich(),
-    konto:      cloudAn() && !!konto,
-    erlaubnis:  pushMoeglich() ? Notification.permission : 'denied',
-    gefragt,
-    angemeldet: !!(await pushAnmeldungHolen())
-  });
-  box.hidden = !art;
-  if (!art) return;
-
-  /* Welche der beiden Fassungen im Fenster steht. */
-  const blockiert = art === 'blockiert';
-  $('#pf-fragen').hidden           = blockiert;
-  $('#pf-knoepfe-fragen').hidden   = blockiert;
-  $('#pf-blockiert').hidden        = !blockiert;
-  $('#pf-knoepfe-blockiert').hidden = !blockiert;
-  box.setAttribute('aria-labelledby', blockiert ? 'pf-titel-b' : 'pf-titel');
-
-  /* Wer ein Fenster aufmacht, muss auch sagen, wohin der Finger als Nächstes gehört —
-     sonst tippt man am iPhone zuerst dorthin, wo eben noch das Formular war. */
-  try { $(blockiert ? '#pf-ok' : '#pf-ja').focus(); } catch {}
-}
-
-/* ---- Das Fenster wieder zumachen, ohne zu entscheiden ----
-   ⚠️ Ein Tipp neben das Fenster und die Escape-Taste setzen den Merker **nicht**.
-   Sie sind keine Antwort: „Ja" und „Nein danke" sind welche, Wegtippen ist keins.
-   Das nervt auch nicht — die Frage taucht nur nach dem Abschicken einer Meldung auf,
-   und wer keine abschickt, sieht sie nie wieder. */
-function pushFrageWeg(){
-  const box = $('#push-frage');
-  if (box) box.hidden = true;
-}
-$('#pf-schatten').onclick = pushFrageWeg;
-
-/* Die zwei Knöpfe der blockierten Fassung.
-   ⚠️ „Alles klar" setzt den Merker **nicht** — wer gleich in die Browser-Einstellungen
-   geht, soll beim nächsten Ticket sehen, ob es geklappt hat. Nur „Nicht mehr fragen"
-   macht Schluss, und zwar endgültig: es ist derselbe Merker wie bei „Nein danke". */
-$('#pf-ok').onclick  = pushFrageWeg;
-$('#pf-nie').onclick = () => {
-  pushFrageWeg();
-  try { localStorage.setItem(PUSH_GEFRAGT, String(Date.now())); } catch {}
-};
-document.addEventListener('keydown', e => {
-  const box = $('#push-frage');
-  if (e.key === 'Escape' && box && !box.hidden){ e.preventDefault(); pushFrageWeg(); }
-});
-
-$('#pf-ja').onclick = async () => {
-  $('#push-frage').hidden = true;
-  /* ⚠️ Den Merker **auch bei Ja** setzen. Sonst stünde die Frage beim nächsten Mal
-     wieder da, falls das Anmelden schiefgeht — und dann fragt die App bei jeder Meldung
-     erneut nach etwas, das gerade nicht funktioniert. */
-  try { localStorage.setItem(PUSH_GEFRAGT, String(Date.now())); } catch {}
-  await pushEinschalten();
-};
-$('#pf-nein').onclick = () => {
-  $('#push-frage').hidden = true;
-  try { localStorage.setItem(PUSH_GEFRAGT, String(Date.now())); } catch {}
-  /* Kein Toast. Wer „Nein danke" tippt, hat die Sache damit erledigt; eine Bestätigung
-     wäre eine zweite Meldung für eine Entscheidung, die keine war. */
-};
 
 $('#btn-datenschutz').onclick = () => {
   const box = $('#ds-text');
@@ -8430,13 +7659,8 @@ function go(view){
   if (view === 'stats')  renderStats();
   if (view === 'detail') renderDetail();
   if (view === 'new' && !state.editId) resetForm(null);
-  /* ⚠️ Der Push-Schalter wird bei **jedem** Öffnen neu gezeichnet, nicht einmal beim
-     Start. Sein Zustand kann sich außerhalb der App ändern: wer die Erlaubnis in den
-     Geräte-Einstellungen zurücknimmt, hätte hier sonst weiterhin „ist an" stehen. */
-  if (view === 'set') pushInfoZeichnen();
-  /* Admin: bei jedem Öffnen neu, aus demselben Grund wie der Push-Schalter — die Zahl
-     ändert sich, während die Seite zu ist. Ohne Freischaltung zeichnet das nichts und
-     fragt niemanden. Seit v66 auf der eigenen Seite, nicht mehr in den Einstellungen. */
+  /* Admin: bei jedem Öffnen neu — die Zahl ändert sich, während die Seite zu ist.
+     Ohne Freischaltung zeichnet das nichts und fragt niemanden. Seit v66 auf der eigenen Seite, nicht mehr in den Einstellungen. */
   if (view === 'admin'){ renderAdmin(); adminZahlHolen(); appStandHolen(); }
 }
 /* Die Blase unter den aktiven Reiter schieben (aus gym-log) — Begründung beim CSS.
@@ -8510,7 +7734,7 @@ $$('.tab').forEach(t => t.onclick = () => reiterZeigen(t.dataset.go));
    💡 Am Rand wird es zäh (0,18 statt 0,45): die Seite gibt ein Stück nach und federt zurück —
    das sagt „da kommt nichts mehr", ohne einen Satz dafür zu brauchen. */
 const WISCH_NICHT = 'input,textarea,select,.tabs,#fab-save,.leaflet-container,.gate,.tour,'
-  + '.fuehrung,.pupup,.viewer,.toast,#splash';
+  + '.fuehrung,.viewer,.toast,#splash';
 (function(){
   const el = $('#app'); if (!el) return;
   let x0 = 0, y0 = 0, t0 = 0, laeuft = false, zieht = false;
@@ -8597,10 +7821,6 @@ window.addEventListener('unhandledrejection', e =>
   setPalette(pal, false);
   state.auswertungen = auswertungenLesen().liste;
   buildStatics();
-  /* Die rote Zahl aus dem lokalen Spiegel, bevor irgendein Netz gefragt wird —
-     eine Antwort, die gestern schon da war, soll nicht erst nach dem Abgleich
-     wieder auftauchen. Den frischen Stand holt syncJetzt() gleich hinterher. */
-  badgesZeichnen();
   /* ⚠️ Die App öffnet seit dem 13.08.2026 auf **Home**, nicht mehr auf der Liste. Das
      folgt aus Karls Reihenfolge in der Leiste: die erste Kachel ist die, auf der man
      landet. Wer sie umsortiert, muss das hier nachziehen — sonst leuchtet unten Home
@@ -8684,20 +7904,9 @@ window.addEventListener('unhandledrejection', e =>
        und das Wiederkommen der Verbindung liefe ins Leere. */
     window.addEventListener('online', () => syncJetzt(true));
 
-    /* ⚠️ Karls Meldung vom 13.08.2026: Ticket in Discord beantwortet, **am Handy kam
-       nichts an**. Der Befund ist echt und liegt genau hier.
-
-       Die rote Zahl hängt an `postfachHolen()`, und das läuft ausschließlich in
-       `syncJetzt()`. Ausgelöst wurde das bis eben nur beim **Start**, beim Speichern
-       eines Fangs, beim Wiederkommen des Netzes und von Hand. Eine PWA am iPhone wird
-       aber fast nie „gestartet" — man holt sie aus dem App-Switcher zurück, und dann
-       lief kein einziger Abgleich. Wer die App offen liegen lässt, während die Antwort
-       geschrieben wird, sieht sie bis zum nächsten Neustart nicht.
-
-       ⚠️ Das ist **nicht** dasselbe wie eine Push-Nachricht. Bei geschlossener App
-       zeigt das Handy weiterhin nichts an — dafür bräuchte es Web Push mit
-       Berechtigung, Push-Dienst und einem Server, der sendet. Das ist ein eigener
-       Bau und Karls Entscheidung, keine stille Zugabe.
+    /* Auch beim Zurückkommen in die App abgleichen, nicht nur beim Start. Eine PWA am
+       iPhone wird fast nie „gestartet" — man holt sie aus dem App-Switcher zurück, und
+       ohne das liefe dabei kein einziger Abgleich (gefunden am 13.08.2026).
 
        ⚠️ **Gedrosselt**, und zwar nicht aus Sparsamkeit: `visibilitychange` feuert am
        iPhone bei jedem Blick in die App. Ungebremst liefe bei jedem Antippen ein

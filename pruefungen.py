@@ -3013,126 +3013,6 @@ window.addEventListener('error', e => {
         || ('nicht mitgeschickt: ' + JSON.stringify((raus || []).map(r => r.id)));
   });
 
-  /* ==================== Fehler melden (09.08.2026) ====================
-     Karls Ansage: "support für bugs". Der Kern ist nicht das Formular, sondern
-     dass eine Meldung ohne Netz nicht verlorengeht -- Kaputtes faellt beim
-     Benutzen auf, und benutzt wird die App am Wasser. */
-  t('eine Meldung landet zuerst im Geraet', () => {
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('Die Karte bleibt weiss');
-    const l = meldungenLesen();
-    return (l.length === 1 && l[0].text === 'Die Karte bleibt weiss')
-        || JSON.stringify(l);
-  });
-  t('die Meldung bringt ihr Umfeld mit', () => {
-    /* Ohne das steht in der Tabelle "geht nicht" und niemand kann etwas damit
-       anfangen. Die Fassung ist der wichtigste Teil: eine PWA am iPhone zeigt
-       wochenlang eine alte Seite. */
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('irgendwas');
-    const u = meldungenLesen()[0].umfeld;
-    return (u.fassung && u.geraet && u.netz && typeof u.ungesichert === 'number')
-        || JSON.stringify(u);
-  });
-  t('die Fassung in der Meldung ist die echte', () =>
-    (typeof FASSUNG === 'string' && /^v\d+$/.test(FASSUNG)) || String(FASSUNG));
-  t('sehr langer Text wird gekuerzt, nicht abgelehnt', () => {
-    // Lieber gekuerzt ankommen als an einer Laengenbegrenzung scheitern.
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('x'.repeat(9000));
-    return meldungenLesen()[0].text.length === 4000 || meldungenLesen()[0].text.length;
-  });
-  /* ⚠️ Seit dem 12.08.2026 geht jede Meldung EINZELN hinaus, nicht als Stapel.
-     Der Grund ist die Bremse in der Datenbank: eine abgewiesene Zeile nimmt in
-     PostgreSQL die ganze Anweisung mit. Im Stapel waeren damit auch die
-     Meldungen daneben gefallen, die in Ordnung waren -- und beim naechsten
-     Abgleich waeren sie wieder zusammen gegangen und wieder zusammen gefallen.
-     Ein Stapel, der einmal haengt, haengt fuer immer. */
-  ta('wartende Meldungen gehen einzeln raus, nicht als Stapel', async () => {
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('Fehler A'); meldungAnlegen('Fehler B');
-    const rufe = [];
-    api = async (pfad, opt) => { rufe.push(JSON.parse(opt.body)); return { ok: true, text: async () => '' }; };
-    konto = { access_token: 'tok' };
-    const n = await meldungenNachreichen();
-    konto = null;
-    return (n === 2 && rufe.length === 2 && !Array.isArray(rufe[0])
-            && rufe[0].text === 'Fehler A' && meldungenLesen().length === 0)
-        || `verschickt ${n}, Rufe ${rufe.length}, Rest ${meldungenLesen().length}`;
-  });
-  ta('schlaegt das Verschicken fehl, bleibt die Meldung liegen', async () => {
-    /* ⚠️ Dieselbe Regel wie beim Push-Stand der Faenge: nie einen Stand
-       behaupten, fuer den nichts verschickt wurde. Wuerde hier vorab geleert,
-       waere die Meldung bei jedem Serverfehler still weg -- und der Melder
-       glaubt, sie sei angekommen. */
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('Fehler A');
-    api = async () => ({ ok: false, status: 500, text: async () => 'kaputt' });
-    konto = { access_token: 'tok' };
-    let geflogen = false;
-    try { await meldungenNachreichen(); } catch { geflogen = true; }
-    konto = null;
-    return (geflogen && meldungenLesen().length === 1)
-        || `geflogen ${geflogen}, Rest ${meldungenLesen().length}`;
-  });
-
-  /* ====== Die Bremse darf nichts verschlucken (12.08.2026) ======
-     ⚠️ Das ist die Pruefung, um die es bei der ganzen Aenderung geht. Die Bremse
-     soll Spam abweisen, nicht Meldungen fressen. Wird eine abgewiesen, muss sie
-     liegenbleiben und beim naechsten Mal mitgehen -- und die davor, die
-     durchgekommen ist, darf nicht ein zweites Mal rausgehen. */
-  ta('eine gebremste Meldung bleibt liegen, die davor ist durch', async () => {
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('Fehler A'); meldungAnlegen('Fehler B'); meldungAnlegen('Fehler C');
-    let nr = 0;
-    api = async () => {
-      nr++;
-      return nr === 1 ? { ok: true, text: async () => '' }
-                      : { ok: false, status: 400,
-                          text: async () => '{"message":"ANGEL_BREMSE:42"}' };
-    };
-    konto = { access_token: 'tok' };
-    const n = await meldungenNachreichen();
-    konto = null;
-    const rest = meldungenLesen();
-    return (n === 1 && rest.length === 2 && rest[0].text === 'Fehler B')
-        || `durch ${n}, Rest ${rest.length}: ${rest.map(m => m.text).join(',')}`;
-  });
-  ta('die Bremse wirft keinen Fehler in den Abgleich', async () => {
-    /* Eine Bremse ist kein Fehlschlag, sondern eine Auskunft ("spaeter nochmal").
-       Wuerde sie fliegen, meldete die App dem Angler einen Fehler fuer etwas,
-       das voellig in Ordnung ist. */
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('Fehler A');
-    api = async () => ({ ok: false, status: 400,
-                         text: async () => '{"message":"ANGEL_BREMSE:9"}' });
-    konto = { access_token: 'tok' };
-    let geflogen = false;
-    try { await meldungenNachreichen(); } catch { geflogen = true; }
-    konto = null;
-    return (!geflogen && meldungenLesen().length === 1)
-        || `geflogen ${geflogen}, Rest ${meldungenLesen().length}`;
-  });
-  ta('ohne Konto wird nichts verschickt und nichts verworfen', async () => {
-    localStorage.removeItem('angellog-meldungen');
-    meldungAnlegen('Fehler A');
-    konto = null;
-    const n = await meldungenNachreichen();
-    return (n === 0 && meldungenLesen().length === 1)
-        || `verschickt ${n}, Rest ${meldungenLesen().length}`;
-  });
-  t('ein Fehler beim Melden haelt den Abgleich nicht an', () => {
-    /* Quelltext-Pruefung: der Aufruf muss in einem eigenen try stehen. Ohne das
-       wuerde eine kaputte Meldung den Abgleich der FAENGE mitreissen -- das
-       Wichtige haengt dann am Unwichtigen. */
-    const js = Array.from(document.scripts).map(s => s.textContent).join('\n');
-    const a = js.indexOf('async function syncJetzt(');
-    const b = js.indexOf('meldungenNachreichen()', a);
-    if (a < 0 || b < 0) return 'Stelle nicht gefunden';
-    return /try \{ await meldungenNachreichen\(\); \} catch \{\}/.test(js.slice(a, b + 60))
-        || 'steht nicht in einem eigenen try';
-  });
-
   /* ==================== Kurze Einfuehrung (09.08.2026) ====================
      Karls Ansage: "tutorial für die app, kleine vorstellung wofür nutzt du die
      app, um die leute neugierig zu machen, nach dem registrieren." */
@@ -3192,14 +3072,8 @@ window.addEventListener('error', e => {
      und niemand merkt es, weil beides fuer sich genommen stimmig aussieht. */
   t('die Einfuehrung nennt jeden Bereich, den es unten gibt', () => {
     const alles = TOUR.map(k => [k.titel, k.text].join(' ')).join(' ');
-    /* ⚠️ Erst die rote Zahl herausnehmen. Der Einstellungen-Reiter traegt ein
-       .badge-Element, und dessen Inhalt zaehlt zum textContent -- auch wenn es
-       versteckt ist. Ohne das suchte die Pruefung nach einem Bereich namens „0". */
-    const reiter = [...document.querySelectorAll('nav.tabs .tab')].map(b => {
-      const k = b.cloneNode(true);
-      k.querySelectorAll('.badge').forEach(x => x.remove());
-      return k.textContent.trim();
-    }).filter(Boolean);
+    const reiter = [...document.querySelectorAll('nav.tabs .tab')]
+      .map(b => b.textContent.trim()).filter(Boolean);
     if (!reiter.length) return 'keine Reiter gefunden';
     const fehlt = reiter.filter(r => alles.indexOf(r) === -1);
     return fehlt.length === 0 || ('in der Einfuehrung nicht genannt: ' + fehlt.join(', '));
@@ -3214,10 +3088,9 @@ window.addEventListener('error', e => {
     return (iFu >= 0 && iHome === iFu + 1)
         || ('Fuehrung bei ' + iFu + ', Home-Karte bei ' + iHome);
   });
-  t('die Support-Karte verspricht ein bis zwei Tage', () => {
-    const k = TOUR[TOUR.length - 1];
-    return (/ein bis zwei Tagen/.test(k.text) && /Fehler melden/.test(k.text))
-        || 'Karte: ' + k.titel;
+  t('die Einfuehrung verspricht keinen Meldeweg, den es nicht mehr gibt', () => {
+    const alles = TOUR.map(k => k.titel + ' ' + (k.text || '')).join(' ');
+    return !/Fehler melden|Postfach|zwei Tagen/.test(alles) || 'steht noch in der Einfuehrung';
   });
 
   t('durchklicken fuehrt bis zur letzten Karte und schliesst', () => {
@@ -3312,258 +3185,21 @@ window.addEventListener('error', e => {
     return (/OpenStreetMap/.test(s) && /Open-Meteo/.test(s) && /PEGELONLINE/.test(s)) || 'ein Dienst fehlt';
   });
   t('Text nennt die Betroffenenrechte', () => /Art. 15/.test(datenschutzText()) || 'fehlt');
-  /* ============ Fehlermeldungen gehen nach Discord (10.08.2026) ============
-     Karls Frage "wie kann ich die reports empfangen?" hat einen Auslöser in der
-     Datenbank ergeben, der jede Meldung an einen Discord-Webhook schiebt.
-
-     ⚠️ Damit verlaesst ein Meldungstext samt Geraeteangaben die EU. Das ist
-     dieselbe Lage wie beim Essens-Foto in Gym-Log, und es gilt dieselbe Regel:
-     es steht ehrlich drin oder es passiert nicht. Diese Pruefung ist der Grund,
-     warum es nicht stillschweigend passieren kann. */
-  t('Text nennt die Weitergabe der Fehlermeldungen', () => {
-    const s = datenschutzText();
-    return (/Discord/.test(s) && /USA/.test(s)) || 'Discord/USA fehlt im Datenschutztext';
+  /* 22.12.2026: Melden, Postfach und Benachrichtigungen sind raus (v71). Was frueher
+     geschickt wurde, liegt noch beim Betreiber und bei Discord -- das muss dastehen. */
+  t('Text nennt die frueheren Fehlermeldungen und Discord', () => {
+    const de = datenschutzDE(), en = datenschutzEN();
+    return (/Frühere Fehlermeldungen/.test(de) && /Discord/.test(de) && /USA/.test(de)
+         && /Earlier bug reports/.test(en) && /Discord/.test(en)) || 'fehlt im Datenschutztext';
   });
-  t('und sagt dazu, dass ohne Meldung nichts hinausgeht', () => {
-    // Sonst liest es sich, als ginge staendig etwas an Discord.
-    const s = datenschutzText();
-    return /Ohne Fehlermeldung geht dabei nichts|Without a report nothing leaves/.test(s)
-        || 'die Einschraenkung fehlt';
+  t('Fehler melden ist ganz raus: kein Knopf, kein Postfach, kein Push', () => {
+    const da = ['btn-bug', 'bug-form', 'btn-postfach', 'postfach', 'btn-push', 'push-frage', 'badge-set']
+      .filter(id => document.getElementById(id));
+    const js = Array.from(document.scripts).map(s => s.textContent).join('\n');
+    // Zusammengesetzt, sonst faende die Pruefung ihren eigenen Text.
+    if (new RegExp('/rest/v1/angel_' + '(meldungen|push)|\\.push' + 'Manager').test(js)) da.push('Aufruf im Quelltext');
+    return da.length === 0 || 'noch da: ' + da.join(', ');
   });
-  /* ---- Karls Ansage vom 10.08.2026: Umfeld-Kasten raus aus dem Formular ----
-     "nimm bei meldungen das: das wird mitgeschickt raus und wenn wir das unbedingt
-     brauchen dann pack es in die datenschutzerklaerung."
-
-     ⚠️ Die zweite Haelfte des Satzes ist die wichtigere. Der Kasten war die einzige
-     Stelle, an der stand, was mitgeht. Faellt er weg, ohne dass es woanders
-     vollstaendig steht, wird aus einer offenen Erhebung eine heimliche. */
-  t('Der Umfeld-Kasten ist raus aus dem Meldeformular', () =>
-    (!document.querySelector('#bug-umfeld')) || 'der Kasten steht noch da');
-  t('Mitgeschickt wird trotzdem dasselbe', () => {
-    const u = umfeldSammeln();
-    return !!(u.fassung && u.geraet && u.bildschirm) || JSON.stringify(u);
-  });
-  t('Der Datenschutztext nennt jede einzelne Angabe, die mitgeht', () => {
-    /* ⚠️ Abgeleitet aus umfeldSammeln(), nicht aus einer Liste von Hand: kommt
-       spaeter ein Feld dazu, das hier keinen Eintrag hat, faellt diese Pruefung.
-       Sonst waechst still mit, was niemand mehr nennt. */
-    const wort = {
-      fassung:         /Fassung der App/,
-      geraet:          /User-Agent/,
-      bildschirm:      /Bildschirmgröße/,
-      netz:            /online oder offline/,
-      sprache:         /Spracheinstellung/,
-      installiert:     /Home-Bildschirm/,
-      faenge:          /Anzahl deiner Fänge/,
-      ungesichert:     /nicht gesicherter Fänge/,
-      letzterAbgleich: /letzten Abgleichs/
-    };
-    const s = datenschutzDE();
-    const fehlt = Object.keys(umfeldSammeln())
-      .filter(k => !wort[k] || !wort[k].test(s));
-    return fehlt.length === 0 || ('im Datenschutztext nicht genannt: ' + fehlt.join(', '));
-  });
-  t('und das Formular verweist auf ihn', () => {
-    // Sonst muss man raten, wo es steht -- und rät nicht, sondern schickt einfach ab.
-    const box = document.querySelector('#bug-form');
-    return /Datenschutzerklärung/.test(box.textContent) || box.textContent.slice(0, 120);
-  });
-  /* ====== Nach dem Abschicken nach der Benachrichtigung fragen (14.08.2026) ======
-     Karls Ansage: „Nachdem man ein Ticket abgeschickt hat fragen ob benachrichtiguen
-     angezeigt werden sollen."
-
-     ⚠️ Geprueft wird die **Regel**, nicht die Umgebung. pushFrageZeigen() liest den
-     Zustand aus dem Browser -- ob es dort einen PushManager gibt, ob ein Konto
-     angemeldet ist und was das Geraet zur Erlaubnis sagt, entscheidet im Prueflauf der
-     Prueflauf und nicht die App. Deshalb steht die Entscheidung in pushFrageNoetig(),
-     und die bekommt ihren Zustand als Angabe. */
-  (function(){
-    const JA = { moeglich: true, konto: true, erlaubnis: 'default',
-                 gefragt: false, angemeldet: false };
-    t('nach einer Meldung wird gefragt', () =>
-      pushFrageNoetig(JA) === 'fragen' || 'wird nicht gefragt');
-    t('ohne Konto wird nicht gefragt', () =>
-      pushFrageNoetig({ ...JA, konto: false }) === false || 'fragt trotzdem');
-    t('wo es keine Benachrichtigungen gibt, wird nicht gefragt', () =>
-      pushFrageNoetig({ ...JA, moeglich: false }) === false || 'fragt trotzdem');
-    /* ⚠️ **Umgedreht am 16.08.2026, auf Karls Ansage:** „sie soll gerade wenn der nutzer
-       es blockiert hat nochmal fragen." Vorher stand hier das Gegenteil, mit der
-       Begruendung, die App koenne eine Ablehnung ohnehin nicht mehr aendern. Das stimmt
-       -- und war trotzdem der falsche Schluss: statt zu schweigen zeigt sie jetzt den
-       Weg zurueck. Am selben Tag hat genau dieses Schweigen Karl eine halbe Stunde
-       Suche gekostet. */
-    t('gerade bei einer Blockade wird gefragt, aber anders', () =>
-      pushFrageNoetig({ ...JA, erlaubnis: 'denied' }) === 'blockiert' || 'schweigt weiter');
-    /* ⚠️ „Nein danke" und „Nicht mehr fragen" muessen AUCH die blockierte Fassung
-       beenden. Sonst kaeme sie bei jeder Meldung wieder, und aus dem Hinweis wuerde
-       die Plage, wegen der ich sie urspruenglich weggelassen hatte. */
-    t('einmal Nein danke, und die Frage kommt nicht wieder', () =>
-      pushFrageNoetig({ ...JA, gefragt: true }) === false || 'fragt trotzdem');
-    t('das gilt auch fuer die blockierte Fassung', () =>
-      pushFrageNoetig({ ...JA, erlaubnis: 'denied', gefragt: true }) === false
-      || 'die Blockade-Fassung laesst sich nicht abstellen');
-    t('wer schon angemeldet ist, wird nicht gefragt', () =>
-      pushFrageNoetig({ ...JA, angemeldet: true }) === false || 'fragt trotzdem');
-    /* Und wer angemeldet ist, bekommt auch bei „denied" nichts -- der Fall ist
-       widerspruechlich, aber er darf nicht in einer Meldung enden. */
-    t('angemeldet schlaegt blockiert', () =>
-      pushFrageNoetig({ ...JA, erlaubnis: 'denied', angemeldet: true }) === false
-      || 'fragt trotzdem');
-
-    /* ⚠️ Der Kasten darf **nicht** im Meldeformular liegen: das wird beim Abschicken
-       zugeklappt, und der Kasten ginge mit zu -- die Frage waere nie zu sehen. */
-    t('die Frage liegt ausserhalb des Meldeformulars', () => {
-      const form = document.getElementById('bug-form');
-      const frage = document.getElementById('push-frage');
-      if (!frage) return 'es gibt keinen Kasten';
-      return !form.contains(frage) || 'der Kasten steckt im Formular';
-    });
-    t('sie hat beide Antworten und beginnt versteckt', () => {
-      const frage = document.getElementById('push-frage');
-      return (!!document.getElementById('pf-ja') && !!document.getElementById('pf-nein')
-              && frage.hidden)
-          || 'ja/nein oder das Verstecken fehlt';
-    });
-    /* ⚠️ **Die wichtigste Pruefung hier.** Ein Geraet fragt genau einmal; wer wegtippt,
-       hat Benachrichtigungen dauerhaft aus. Die Frage der App darf deshalb von sich aus
-       **keinen** Systemdialog ausloesen -- der kommt erst nach einem Tipp auf „Ja".
-       Zusaetzlich verlangt iOS dafuer ohnehin eine Nutzergeste: ohne sie waere die eine
-       Chance verbrannt, und zwar wirkungslos. */
-    ta('die Frage allein loest keinen Systemdialog aus', async () => {
-      if (typeof Notification === 'undefined') return true;   // hier gibt es nichts zu fragen
-      const echt = Notification.requestPermission;
-      let gerufen = 0;
-      Notification.requestPermission = () => { gerufen++; return Promise.resolve('default'); };
-      try { await pushFrageZeigen(); }
-      finally { Notification.requestPermission = echt; }
-      return gerufen === 0 || ('der Systemdialog kam ' + gerufen + '-mal von allein');
-    });
-    /* ==== Das kleine Fenster (16.08.2026, Karls Ansage) ====
-       „ich will ein kleines fenster ferstehst du pop up." Bis dahin war es ein `.card`
-       mitten in den Einstellungen -- richtig einsortiert und trotzdem uebersehen. */
-    t('die Frage ist ein Fenster ueber der Seite, kein Kasten darin', () => {
-      const s = getComputedStyle(document.getElementById('push-frage'));
-      return (s.position === 'fixed' && s.zIndex !== 'auto' && Number(s.zIndex) > 1000)
-          || ('position: ' + s.position + ', z-index: ' + s.zIndex);
-    });
-    /* ⚠️ Und zwar UNTER der Anmeldung. Andersherum laege die Frage ueber einem Dialog,
-       den sie voraussetzt -- ohne Konto wird sie gar nicht erst gestellt. */
-    t('das Fenster liegt unter der Anmeldung, nicht darueber', () => {
-      const f = Number(getComputedStyle(document.getElementById('push-frage')).zIndex);
-      const g = Number(getComputedStyle(document.querySelector('.gate')).zIndex);
-      return f < g || ('Fenster ' + f + ' vs. Anmeldung ' + g);
-    });
-    t('es sagt, dass die Einstellung nur fuer dieses Geraet gilt', () =>
-      /nur für dieses Gerät|this device only/.test(
-        document.getElementById('push-frage').textContent) || 'steht nicht dabei');
-    /* ⚠️ Wegtippen ist KEINE Antwort. Ein Tipp neben das Fenster und Escape machen es
-       zu, setzen aber den Merker nicht -- sonst hiesse „ich schau es mir spaeter an"
-       stillschweigend „nein, nie". */
-    const ohneMerker = (tun) => {
-      const alt = localStorage.getItem('angellog-push-gefragt');
-      localStorage.removeItem('angellog-push-gefragt');
-      const box = document.getElementById('push-frage');
-      box.hidden = false;
-      try {
-        tun();
-        if (!box.hidden) return 'das Fenster bleibt stehen';
-        return !localStorage.getItem('angellog-push-gefragt')
-            || 'der Merker wurde gesetzt, obwohl nichts entschieden wurde';
-      } finally {
-        box.hidden = true;
-        if (alt === null) localStorage.removeItem('angellog-push-gefragt');
-        else localStorage.setItem('angellog-push-gefragt', alt);
-      }
-    };
-    t('ein Tipp neben das Fenster entscheidet nichts', () =>
-      ohneMerker(() => document.getElementById('pf-schatten').click()));
-    t('Escape entscheidet auch nichts', () =>
-      ohneMerker(() => document.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))));
-    /* „Alles klar" ist Zurkenntnisnahme, keine Entscheidung: wer gleich in die
-       Browser-Einstellungen geht, soll beim naechsten Ticket sehen, ob es half. */
-    t('„Alles klar" entscheidet ebenfalls nichts', () =>
-      ohneMerker(() => document.getElementById('pf-ok').click()));
-
-    /* ==== Die blockierte Fassung (16.08.2026) ==== */
-    /* ⚠️ Diese Pruefung war am 16.08.2026 schon einmal gruen -- aus dem falschen Grund.
-       Sie hat gemessen, in WELCHEM Kasten der Ja-Knopf steckt, und dabei uebersehen,
-       dass beide Kaesten gleichzeitig zu sehen waren (`display:flex` schlug `[hidden]`).
-       Deshalb misst sie jetzt die SICHTBARKEIT, nicht die Verschachtelung. */
-    t('bei einer Blockade steht dort kein wirkungsloser Ja-Knopf', () => {
-      const box = document.getElementById('push-frage');
-      const sichtbar = el => getComputedStyle(el).display !== 'none';
-      box.hidden = false;
-      document.getElementById('pf-knoepfe-fragen').hidden = true;
-      document.getElementById('pf-knoepfe-blockiert').hidden = false;
-      try {
-        const klagen = [];
-        if (sichtbar(document.getElementById('pf-knoepfe-fragen')))
-          klagen.push('die Ja/Nein-Reihe ist trotzdem zu sehen');
-        if (!sichtbar(document.getElementById('pf-knoepfe-blockiert')))
-          klagen.push('die blockierte Reihe fehlt');
-        return klagen.length === 0 || klagen.join(', ');
-      } finally {
-        box.hidden = true;
-        document.getElementById('pf-knoepfe-fragen').hidden = false;
-        document.getElementById('pf-knoepfe-blockiert').hidden = true;
-      }
-    });
-    /* Und umgekehrt: im Normalfall darf die blockierte Reihe nicht mitlaufen. */
-    t('im Normalfall steht nur die Ja/Nein-Reihe da', () => {
-      const box = document.getElementById('push-frage');
-      const sichtbar = el => getComputedStyle(el).display !== 'none';
-      box.hidden = false;
-      try {
-        return !sichtbar(document.getElementById('pf-knoepfe-blockiert'))
-            || 'die blockierte Reihe laeuft mit';
-      } finally { box.hidden = true; }
-    });
-    t('und sie sagt, wo man es wieder anschaltet', () => {
-      const txt = document.getElementById('pf-blockiert').textContent;
-      return (/Browser/.test(txt) && /iPhone|Einstellungen/.test(txt))
-          || 'kein Weg zurueck genannt: ' + txt.slice(0, 120);
-    });
-    t('„Nicht mehr fragen" macht endgueltig Schluss', () => {
-      const alt = localStorage.getItem('angellog-push-gefragt');
-      localStorage.removeItem('angellog-push-gefragt');
-      try {
-        document.getElementById('pf-nie').click();
-        return (!!localStorage.getItem('angellog-push-gefragt')
-                && document.getElementById('push-frage').hidden)
-            || 'der Merker fehlt oder das Fenster bleibt stehen';
-      } finally {
-        if (alt === null) localStorage.removeItem('angellog-push-gefragt');
-        else localStorage.setItem('angellog-push-gefragt', alt);
-      }
-    });
-    /* ⚠️ Und die eine, die den Unterschied wirklich misst: bei „denied" darf
-       requestPermission() gar nicht erst gerufen werden. Der Browser zeigt den
-       Systemdialog nicht wieder -- ein Aufruf waere nur ein stiller Fehlschlag. */
-    ta('bei einer Blockade wird der Systemdialog nicht gerufen', async () => {
-      if (typeof Notification === 'undefined') return true;
-      const echt = Notification.requestPermission;
-      let gerufen = 0;
-      Notification.requestPermission = () => { gerufen++; return Promise.resolve('denied'); };
-      try { await pushFrageZeigen(); }
-      finally { Notification.requestPermission = echt; }
-      return gerufen === 0 || ('gerufen: ' + gerufen);
-    });
-
-    t('„Nein danke" merkt sich das', () => {
-      const alt = localStorage.getItem('angellog-push-gefragt');
-      localStorage.removeItem('angellog-push-gefragt');
-      try {
-        document.getElementById('pf-nein').click();
-        return (!!localStorage.getItem('angellog-push-gefragt')
-                && document.getElementById('push-frage').hidden)
-            || 'der Merker fehlt oder der Kasten bleibt stehen';
-      } finally {
-        if (alt === null) localStorage.removeItem('angellog-push-gefragt');
-        else localStorage.setItem('angellog-push-gefragt', alt);
-      }
-    });
-  })();
 
   t('Die Webhook-Adresse steht nirgends im Quelltext', () => {
     /* ⚠️ Das Repo ist oeffentlich. Wer die Adresse hat, kann in Karls Kanal
@@ -4554,19 +4190,6 @@ window.addEventListener('error', e => {
       return breit.length === 0 || breit.length + ' Beschriftungen sichtbar';
     });
   });
-  /* 🔴 font-size:0 statt display:none -- die rote Zahl haengt IM Wort-Span. Mit
-     display:none waere sie lautlos mitverschwunden. Hier wird sie gemessen. */
-  ta('Leiste: die rote Zahl am Zahnrad bleibt auf dem Handy sichtbar', async () => {
-    return await imRahmen(390, (w, d) => {
-      const z = d.getElementById('badge-set'), k = d.getElementById('tab-set');
-      if (!z || !k) return 'Zahl oder Knopf fehlt';
-      z.textContent = '2'; z.hidden = false;
-      const r = z.getBoundingClientRect(), rk = k.getBoundingClientRect();
-      if (!(r.width > 5 && r.height > 5)) return 'die Zahl ist ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' px';
-      return (r.left >= rk.left - 1 && r.right <= rk.right + 1 && r.top >= rk.top - 8)
-        || 'die Zahl sitzt ausserhalb ihres Knopfes';
-    });
-  });
   ta('Leiste: auf dem PC ist die Schrift wieder da', async () => {
     return await imRahmen(1000, (w, d) => {
       if (w.innerWidth < 900) return 'Rahmen ist nur ' + w.innerWidth + ' px breit';
@@ -4968,89 +4591,6 @@ window.addEventListener('error', e => {
 
   profilSetzen(null);   // ⚠️ aufraeumen, sonst laufen die folgenden Pruefungen
   buildStatics();       //    mit einem Meer-Profil weiter
-
-  /* ====== Das Postfach und die rote Zahl (12.08.2026) ======
-     Karls Ansage: eine beantwortete Meldung soll in den Einstellungen auftauchen,
-     rote Zahl am Zahnrad und am Postfach, darin alle Tickets der letzten 30 Tage. */
-  const postSetzen = l => { localStorage.setItem('angellog-postfach', JSON.stringify(l)); };
-  const T_OFFEN = { id: 'm1', nummer: 1, text: 'Karte laedt nicht',
-                    erstellt: '2026-08-11T10:00:00.000Z' };
-  const T_NEU   = { id: 'm2', nummer: 2, text: 'Fotos verdreht',
-                    erstellt: '2026-08-11T11:00:00.000Z',
-                    antwort: 'Ist behoben, bitte neu laden.',
-                    antwort_am: '2026-08-12T09:00:00.000Z' };
-  const T_ALT   = { ...T_NEU, id: 'm3', nummer: 3, gelesen_am: '2026-08-12T09:30:00.000Z' };
-
-  t('die rote Zahl zaehlt nur beantwortete und ungelesene', () => {
-    postSetzen([T_OFFEN, T_NEU, T_ALT]);
-    return postfachUngelesen() === 1 || 'gezaehlt: ' + postfachUngelesen();
-  });
-  t('ohne Antwort bleibt die rote Zahl weg', () => {
-    postSetzen([T_OFFEN]);
-    badgesZeichnen();
-    return (document.getElementById('badge-set').hidden === true
-         && document.getElementById('badge-post').hidden === true)
-        || 'Zahl steht da, obwohl nichts beantwortet ist';
-  });
-  t('mit Antwort steht sie an beiden Stellen und zeigt dieselbe Zahl', () => {
-    postSetzen([T_NEU, { ...T_NEU, id: 'm9', nummer: 9 }]);
-    badgesZeichnen();
-    const a = document.getElementById('badge-set'), b = document.getElementById('badge-post');
-    return (!a.hidden && !b.hidden && a.textContent === '2' && b.textContent === '2')
-        || `Zahnrad "${a.textContent}" (hidden ${a.hidden}), Postfach "${b.textContent}"`;
-  });
-
-  t('das Postfach zeigt Frage und Antwort', () => {
-    postSetzen([T_NEU]);
-    postfachRendern();
-    const txt = document.getElementById('postfach').textContent;
-    return (txt.indexOf('Fotos verdreht') !== -1
-         && txt.indexOf('Ist behoben') !== -1 && txt.indexOf('#2') !== -1)
-        || 'Postfach zeigt: ' + txt;
-  });
-  t('eine unbeantwortete Meldung steht als offen da', () => {
-    postSetzen([T_OFFEN]);
-    postfachRendern();
-    const txt = document.getElementById('postfach').textContent;
-    return txt.indexOf('offen') !== -1 || 'Postfach zeigt: ' + txt;
-  });
-  t('ohne Tickets steht dort ein Satz und keine leere Flaeche', () => {
-    postSetzen([]);
-    postfachRendern();
-    return document.getElementById('postfach').textContent.trim().length > 20
-        || 'Postfach ist leer';
-  });
-
-  /* ⚠️ Der eigene Text geht durch esc(). In der Fang-Ansicht ist dasselbe nicht
-     entschaerft (Befund vom 12.08.), dort ist es fast harmlos, weil niemand
-     fremde Faenge sieht. Hier waere es das NICHT: in diesem Kasten steht Text,
-     den ein anderer geschrieben hat -- Karls Antwort. Deshalb hier hart geprueft. */
-  t('HTML in Meldung und Antwort wird entschaerft', () => {
-    postSetzen([{ ...T_NEU, text: '<img src=x onerror=alert(1)>',
-                  antwort: '<script>alert(2)<\/script>' }]);
-    postfachRendern();
-    const html = document.getElementById('postfach').innerHTML;
-    return (html.indexOf('<img src=x') === -1 && html.indexOf('<script>alert(2)') === -1
-         && html.indexOf('&lt;img') !== -1)
-        || 'ungefiltertes HTML im Postfach';
-  });
-
-  /* ⚠️ Reihenfolge: erst zeichnen, dann abhaken. Andersherum waere die rote
-     Markierung schon weg, bevor sie jemand gesehen hat -- die Zahl haette einen
-     dann umsonst gerufen. */
-  t('das Neue ist beim Aufschlagen noch als neu markiert', () => {
-    postSetzen([T_NEU]);
-    postfachRendern();
-    return document.getElementById('postfach').textContent.indexOf('neu') !== -1
-        || 'nichts als neu markiert';
-  });
-  t('und danach ist es abgehakt, die rote Zahl weg', () => {
-    postSetzen([T_NEU]);
-    postfachRendern();          // haakt im Anschluss ab
-    return (postfachUngelesen() === 0
-         && document.getElementById('badge-set').hidden === true)
-        || 'noch ungelesen: ' + postfachUngelesen();
-  });
 
   /* ====== Home: Wetter (13.08.2026, Karls Ansage) ======
      „als erstes soll jetzt ein home button kommen wo die angelzeit steht und vorraussage
@@ -5610,11 +5150,9 @@ window.addEventListener('error', e => {
         || 'fmtTag: ' + fmtTag('2026-08-12T10:30:00.000Z'));
   })();
 
-  /* ====== Antworten kommen an, ohne die App neu zu starten (13.08.2026) ======
-     Karls Meldung: Ticket in Discord beantwortet, am Handy kam nichts an. Die rote Zahl
-     haengt an postfachHolen(), das haengt an syncJetzt() -- und das lief beim Zurueckholen
-     der App aus dem App-Switcher nie. Genau der Weg, auf dem eine PWA am iPhone benutzt
-     wird.
+  /* ====== Zurueck in die App loest einen Abgleich aus (13.08.2026) ======
+     Beim Zurueckholen aus dem App-Switcher lief syncJetzt() nie -- genau der Weg, auf dem
+     eine PWA am iPhone benutzt wird.
 
      ⚠️ Behaviorale Pruefung, keine Quelltext-Suche. Mein eigener Kommentar an der Stelle
      enthaelt das Wort "visibilitychange" mehrfach -- eine Quelltext-Pruefung fiele damit
@@ -5654,7 +5192,7 @@ window.addEventListener('error', e => {
       return z.n === 0 || 'Aufrufe trotz Drossel: ' + z.n;
     });
     /* Und die Gegenprobe zur Gegenprobe: eine Drossel von einer Stunde waere dasselbe
-       wie gar kein Abgleich. Die Antwort soll beim naechsten Hinsehen da sein.
+       wie gar kein Abgleich. Neues soll beim naechsten Hinsehen da sein.
        ⚠️ Keine Pruefung fuer `document.hidden`: sie kaeme nur nach der Registrierung
        dran, und dann steht die Drossel -- sie wuerde also gruen bleiben, ohne die
        Bedingung je gemessen zu haben. Lieber keine als eine, die aus dem falschen
@@ -5689,97 +5227,6 @@ window.addEventListener('error', e => {
     const txt = document.getElementById('st-info').textContent;
     return ['Zählen', 'Über', 'Aufteilen', 'Gewässer'].every(w => txt.indexOf(w) !== -1)
         || 'ein Schritt fehlt';
-  });
-
-  /* ====== Push: bei einer Antwort benachrichtigen (13.08.2026, Karls Ansage) ======
-     „Ja mit pushbenachrichtigung, nur von wegen neue antwort auf dein ticket, ganz
-     einfach."
-
-     ⚠️ Der Versand selbst laesst sich hier nicht pruefen -- er laeuft im Discord-Bot
-     und braucht einen echten Push-Dienst. Geprueft wird, was in der App passiert:
-     der Schluessel, die Umrechnung, und dass der Knopf keine Behauptung aufstellt,
-     die er nicht halten kann. */
-  t('der oeffentliche VAPID-Schluessel ist ein P-256-Punkt', () => {
-    // 65 Byte unkomprimiert, beginnt mit 0x04 -- sonst weist ihn subscribe() ab,
-    // und zwar erst am Geraet, wo es niemand mehr sieht.
-    const b = urlBase64ZuBytes(VAPID_PUB);
-    return (b.length === 65 && b[0] === 4) || ('Laenge ' + b.length + ', erstes Byte ' + b[0]);
-  });
-  /* ⚠️ Die wichtigste hier. Ein privater VAPID-Schluessel im Quelltext waere fuer
-     jeden lesbar, der die Seite oeffnet -- und wer ihn hat, kann im Namen dieser App
-     an jedes angemeldete Geraet senden. Der private ist 32 Byte lang und steht in der
-     .env des Bots; hier darf nur der oeffentliche stehen. */
-  t('und im Quelltext steht kein privater Schluessel', () => {
-    const js = Array.from(document.scripts).map(s => s.textContent).join('\n');
-    const verdaechtig = (js.match(/['"][A-Za-z0-9_-]{40,50}['"]/g) || [])
-      .map(s => s.slice(1, -1))
-      .filter(s => { try { return urlBase64ZuBytes(s).length === 32; } catch { return false; } });
-    return verdaechtig.length === 0 || ('32-Byte-Schluessel im Quelltext: ' + verdaechtig.join(', '));
-  });
-  t('base64url wird richtig zurueckgerechnet', () => {
-    /* `-` und `_` statt `+/`, und ohne Auffuellen -- `atob` kennt beides nicht.
-       Ohne die Umrechnung wirft subscribe() einen Fehler, den niemand deutet. */
-    const b = urlBase64ZuBytes('AQAB');
-    return (b.length === 3 && b[0] === 1 && b[1] === 0 && b[2] === 1)
-        || Array.from(b).join(',');
-  });
-  t('der Schalter behauptet nichts ohne Konto', () => {
-    /* Ohne Konto weiss niemand, wem eine Antwort gehoert. Der Knopf muss das sagen
-       und nicht anbieten -- ein Schalter, der nichts bewirkt, ist schlimmer als
-       keiner. */
-    const alt = konto; konto = null;
-    try {
-      pushInfoZeichnen();
-      const txt = document.getElementById('push-info').textContent;
-      return /Konto/.test(txt) || ('steht da: ' + txt);
-    } finally { konto = alt; }
-  });
-  /* Der Service Worker muss auf ein Push-Ereignis IMMER etwas anzeigen. Wer nichts
-     zeigt, wird von den Browsern nach ein paar Malen von der Zustellung
-     ausgeschlossen ("silent push") -- und dann kommt gar nichts mehr an, ohne dass
-     jemand erfaehrt, warum. */
-  ta('der Service Worker zeigt bei jedem Push etwas an', async () => {
-    const r = await fetch('sw.js');
-    const js = await r.text();
-    const a = js.indexOf("addEventListener('push'");
-    if (a < 0) return 'kein push-Handler in sw.js';
-    const block = js.slice(a, a + 2200);
-    return (block.indexOf('showNotification') !== -1)
-        || 'push-Handler ohne showNotification';
-  });
-  /* ⚠️ Karls Meldung vom 13.08.2026: am iPhone stand der App-Name zweimal untereinander
-     ("angel-log" / "from angel-log" / Text). Die erste Zeile setzt iOS selbst davor --
-     die zweite war unser Titel. Der Titel traegt jetzt den Satz, einen Rumpf gibt es
-     nicht mehr. Ohne diese Pruefung schleicht sich ein "Angel-Log" als Titel beim
-     naechsten Anfassen sofort wieder ein. */
-  ta('die Nachricht wiederholt nicht den Namen der App', async () => {
-    /* ⚠️ **Erst die Kommentare wegnehmen.** Genau daneben steht als Erklaerung der ALTE
-       Aufruf `showNotification('Angel-Log', { body: … })` -- und die erste Fassung
-       dieser Pruefung hat ihn gefunden und den behobenen Fehler gemeldet. Dieselbe
-       Falle wie am 11. und 12.08., diesmal andersherum: nicht faelschlich gruen,
-       sondern faelschlich rot. Beides taugt nicht. */
-    const roh = await (await fetch('sw.js')).text();
-    const js = roh.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    const a = js.indexOf("addEventListener('push'");
-    if (a < 0) return 'kein push-Handler';
-    const ruf = js.slice(js.indexOf('showNotification', a));
-    const inhalt = ruf.slice(0, Math.max(ruf.indexOf('}));'), 0) || 400);
-    const klagen = [];
-    // Kein `body:` mehr -- sonst stuenden wieder zwei Zeilen da.
-    if (/\bbody\s*:/.test(inhalt)) klagen.push('es gibt wieder einen Rumpf');
-    // Und der Titel darf kein fester Text sein, sondern der Satz aus `text`.
-    if (/showNotification\(\s*['"]/.test(inhalt)) klagen.push('fester Text als Titel');
-    return klagen.length === 0 || (klagen.join(', ') + ' -> ' + inhalt.slice(0, 160));
-  });
-  ta('und ein Tipp darauf holt ein offenes Fenster nach vorn', async () => {
-    /* Ohne das Suchen nach einem offenen Fenster oeffnet iOS eine zweite Instanz --
-       mit eigenem Zustand, und der Fang, den man gerade eintippt, waere im anderen. */
-    const js = await (await fetch('sw.js')).text();
-    const a = js.indexOf("addEventListener('notificationclick'");
-    if (a < 0) return 'kein notificationclick-Handler';
-    const block = js.slice(a, a + 1200);
-    return (block.indexOf('matchAll') !== -1 && block.indexOf('focus') !== -1)
-        || 'holt kein offenes Fenster nach vorn';
   });
 
   /* ====== Die Fang-Ansicht: leere Felder (12.08.2026) ======
@@ -6324,7 +5771,7 @@ window.addEventListener('error', e => {
     adminAufraeumen();
     return (!liste && knopf) || `Liste: ${liste}, Knopf: ${knopf}`;
   });
-  ta('Verbindungen: antworten alle, stehen sieben Haken da', async () => {
+  ta('Verbindungen: antworten alle, stehen sechs Haken da', async () => {
     adminStart(false);
     return mitVerbindungsAttrappe(antwortOk, async () => ({ ok: true, status: 200 }), async () => {
       go('admin');
@@ -6332,7 +5779,7 @@ window.addEventListener('error', e => {
       const zeilen = [...document.querySelectorAll('#admin-verbindungen > div')];
       const gut = zeilen.filter(z => /✓ \d+ ms/.test(z.textContent)).length;
       const knopf = document.querySelector('#admin-verbindungen-los');
-      return (zeilen.length === 7 && gut === 7 && !knopf.disabled)
+      return (zeilen.length === 6 && gut === 6 && !knopf.disabled)
           || `Zeilen: ${zeilen.length}, Haken: ${gut}, Knopf aus: ${knopf.disabled}`;
     });
   });
@@ -6354,9 +5801,8 @@ window.addEventListener('error', e => {
         });
     } finally { state.form.lat = la; state.form.lon = lo; }
   });
-  /* 🔴 Ein Test, der eine Meldung abschickt, landet in Karls Discord-Kanal -- und einer, der
-     schreibt, legt Zeilen im Konto an. Nur Overpass nimmt POST, und das nur als Leseabfrage. */
-  ta('Verbindungen: es wird nichts geschrieben -- keine Meldung, kein Fang', async () => {
+  /* 🔴 Ein Test, der schreibt, legt Zeilen im Konto an. Nur Overpass nimmt POST, und das nur als Leseabfrage. */
+  ta('Verbindungen: es wird nichts geschrieben -- kein Fang, keine Zeile', async () => {
     adminStart(false);
     const schreibend = [];
     return mitVerbindungsAttrappe(async (u, o) => {
@@ -6475,9 +5921,8 @@ window.addEventListener('error', e => {
   /* Ohne Auffrischen stuenden nach dem Anlegen der Demo-Faenge acht "noch nicht im Konto" da,
      bis man die Seite verlaesst -- obwohl der Abgleich sie laengst hochgeladen hat. */
   ta('App-Stand: nach einem Abgleich zeigt die Admin-Seite den neuen Stand', async () => {
-    const f = { hochladen, herunterladen, werteAbgleichen, meldungenNachreichen, postfachHolen };
+    const f = { hochladen, herunterladen, werteAbgleichen };
     hochladen = async () => 0; herunterladen = async () => 0; werteAbgleichen = async () => {};
-    meldungenNachreichen = async () => 0; postfachHolen = async () => 0;
     const altZeit = localStorage.getItem(SYNC_KEY + '-zeit');
     try {
       adminAufraeumen(); localStorage.setItem(ADMIN_KEY, '1'); localStorage.removeItem(SYNC_KEY + '-zeit');
@@ -6489,7 +5934,7 @@ window.addEventListener('error', e => {
       return (/noch nie/.test(vorher) && !/noch nie/.test(nachher))
           || `vorher: ${vorher.slice(-50)} / nachher: ${nachher.slice(-50)}`;
     } finally {
-      ({ hochladen, herunterladen, werteAbgleichen, meldungenNachreichen, postfachHolen } = f);
+      ({ hochladen, herunterladen, werteAbgleichen } = f);
       merkerSetzen(SYNC_KEY + '-zeit', altZeit); adminAufraeumen();
     }
   });
